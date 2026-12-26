@@ -520,14 +520,21 @@ export class PluginFrontendManager {
 			this.lives.set(life.id, life); this.publish();
 		}
 	}
+	/** Per-host switch: enabling also activates the package globally server-side. */
+	async setHostEnabled(id: string, enabled: boolean) {
+		return this.toggle(id, enabled, "/api/host-plugins", { id, enabled });
+	}
 	async setEnabled(id: string, enabled: boolean) {
+		return this.toggle(id, enabled, `/api/plugins/${encodeURIComponent(id)}`, { enabled });
+	}
+	private async toggle(id: string, enabled: boolean, url: string, body: unknown) {
 		if (this.disposed || this.pending.has(id)) return;
 		this.pending.add(id); this.mutations++; this.requestGeneration++;
 		if (!enabled) this.reconcile(this.infos.map(info => info.id === id ? { ...info, enabled: false, status: "disabled" } : info));
 		this.publish({ error: undefined });
 		try {
-			await this.json(`/api/plugins/${encodeURIComponent(id)}`, {
-				method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }),
+			await this.json(url, {
+				method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
 			});
 		} catch (error) { this.publish({ error: message(error) }); }
 		finally {

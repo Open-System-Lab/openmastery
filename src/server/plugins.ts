@@ -23,6 +23,8 @@ import type { AgentBuildOptions } from "../agent/teacher-agent.ts";
 import { stores } from "./stores.ts";
 import { isTurnRunning } from "./turn-liveness.ts";
 import { compactionInFlight } from "./compaction.ts";
+import { currentHostId } from "./host-context.ts";
+import { pluginOfferedToHost } from "./host-plugins.ts";
 
 export const pluginDirectory = path.join(/* turbopackIgnore: true */ PATHS.data, "plugins");
 // Explicitly staged by build-server, not discovered by Next's filesystem tracer.
@@ -85,6 +87,9 @@ function runtime(): Runtime {
 		subscribeEvents: subscribe,
 		onChange: communityEnabled => emit("plugins-changed", { communityEnabled }),
 		onNotification: (notification) => emit("plugin-message", notification),
+		// Per-host enablement: a host that has not switched a plugin on gets no
+		// tools/questions/instructions from it. breakglass/null keep the legacy set.
+		pluginAllowed: pluginId => pluginOfferedToHost(currentHostId(), pluginId),
 	});
 	// Defer recovery/activation until the process-wide holder is published.
 	const ready = Promise.resolve().then(async () => {
@@ -117,8 +122,12 @@ export async function getPluginAgentContributions(): Promise<NonNullable<AgentBu
 }
 /** Await startup before reading canonical truth; the returned resolver itself is synchronous. */
 export async function getPluginQuestionTypeResolver(): Promise<Host["resolveQuestionType"]> {
-	return (await getPluginHost()).resolveQuestionType;
+	const resolve = (await getPluginHost()).resolveQuestionType;
+	return (pluginId, typeId, contractVersion) => pluginOfferedToHost(currentHostId(), pluginId)
+		? resolve(pluginId, typeId, contractVersion)
+		: { status: "unavailable" };
 }
 export const pluginTransport = createPluginTransport({ getHost: getPluginHost, directory: pluginDirectory });
 
 export const communityPluginCatalog = createCommunityPluginCatalog({ getHost: getPluginHost, appVersion: packageJson.version, coreIds: core.ids });
+export { hostPluginCatalog } from "./host-plugins.ts";

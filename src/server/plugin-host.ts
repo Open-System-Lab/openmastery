@@ -52,6 +52,8 @@ export interface PluginHostDependencies {
 	subscribeEvents?: (listener: (event: ServerEvent) => void) => () => void;
 	/** Startup installation/recovery failures, including failures before a package directory exists. */
 	installationErrors?: Record<string, string>;
+	/** Per-request gate: false hides this package from the current host's session contributions. */
+	pluginAllowed?: (pluginId: string) => boolean;
 }
 interface Instructions { agents: Set<PluginAgentKind>; text: string }
 interface Tools { agents: Set<PluginAgentKind>; create: PluginTools["create"] }
@@ -614,7 +616,7 @@ export function createPluginHost(deps: PluginHostDependencies) {
 		// Capture ALL registration lists before any factory can change registrations.
 		const contributions = [...packages.keys()].sort().flatMap(id => {
 			const pkg = packages.get(id)!, activation = pkg.activation;
-			return pkg.info.enabled && activation?.ready && live(pkg, activation)
+			return pkg.info.enabled && activation?.ready && live(pkg, activation) && deps.pluginAllowed?.(id) !== false
 				? [{ pkg, activation, instructions: [...activation.instructions], factories: [...activation.tools], questions: [...activation.questions.values()], problems: [...activation.problems.values()] }]
 				: [];
 		});

@@ -31,6 +31,8 @@ import { runPiTurn } from "./pi/ui-stream.ts";
 import { setFileAccessPolicy } from "../agent/tools/file-access.ts";
 import { fileAccessPolicy } from "./file-access.ts";
 import { withHostFiles } from "./host-files.ts";
+import { currentHostId, withHost } from "./host-context.ts";
+import { pluginOfferedToHost } from "./host-plugins.ts";
 import "./uploads.ts"; // installs the host-scoped upload reader for the agent read tool
 import { collectToolCallIds } from "./pi/call-ids.ts";
 import { providerEventNote } from "../agent/provider-events.ts";
@@ -244,7 +246,7 @@ export async function handleChatInput(
 	// another host's data. Resolved from the chat's ownership mapping.
 	const hostId = chatOwnership(chatId)?.hostId ?? getRoomByChat(chatId)?.hostId ?? null;
 	if (!hostId) return runChatInput(chatId, input, buildAgent, sideContext);
-	return withHostFiles(hostId, () => runChatInput(chatId, input, buildAgent, sideContext));
+	return withHost(hostId, () => withHostFiles(hostId, () => runChatInput(chatId, input, buildAgent, sideContext)));
 }
 
 async function runChatInput(
@@ -285,13 +287,15 @@ async function runChatInput(
 	if (input.type === "plugin-problem-submission") {
 		try {
 			const host = await getPluginHost();
-			problemResolver = (pluginId, typeId, version) => host.resolveProblemType(pluginId, typeId, version);
+			problemResolver = (pluginId, typeId, version) => pluginOfferedToHost(currentHostId(), pluginId)
+				? host.resolveProblemType(pluginId, typeId, version) : { status: "unavailable" };
 		} catch { return Response.json({ error: "Problem unavailable" }, { status: 400 }); }
 	}
 	if (input.type === "plugin-question-answer") {
 		try {
 			const host = await getPluginHost();
-			questionResolver = (pluginId, typeId, version) => host.resolveQuestionType(pluginId, typeId, version);
+			questionResolver = (pluginId, typeId, version) => pluginOfferedToHost(currentHostId(), pluginId)
+				? host.resolveQuestionType(pluginId, typeId, version) : { status: "unavailable" };
 		} catch { return Response.json({ error: "Question unavailable" }, { status: 400 }); }
 	}
 
