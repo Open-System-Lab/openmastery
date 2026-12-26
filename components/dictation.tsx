@@ -372,7 +372,7 @@ function DictationBarInner({ dictation, disabled = false }: { dictation: Dictati
 	if (!active) {
 		const label = error && !creditWall ? error : DICTATION_COPY.control;
 		return <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
-			<Hint label={error ?? `${DICTATION_COPY.control} · ${DICTATION_COPY.cost}`} action={error ? undefined : "toggle-dictation"} side="top">
+			<Hint label={error ?? DICTATION_COPY.control} action={error ? undefined : "toggle-dictation"} side="top">
 				<button type="button" onClick={() => {
 					if (row) { clearError(); openSettings("keys", row); } else toggle();
 				}} disabled={disabled || blocked} aria-label={error ? `Dictation failed: ${error}` : "Start dictation"} data-testid="dictation-toggle"
@@ -380,7 +380,6 @@ function DictationBarInner({ dictation, disabled = false }: { dictation: Dictati
 					<MicIcon className="size-3.5 shrink-0" /><span className="max-w-full truncate">{label}</span>
 				</button>
 			</Hint>
-			<span data-testid="dictation-cost" className="shrink-0 text-[11px] text-muted-foreground">{DICTATION_COPY.cost}</span>
 			{creditWall && (
 				<span role="status" data-testid="dictation-wall" className="shrink-0 text-[11px] text-error">
 					{DICTATION_COPY.wallTitle}. {DICTATION_COPY.wallBody}

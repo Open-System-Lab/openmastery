@@ -57,23 +57,29 @@ describe("stats bar", () => {
 		// catalog join lands with the UI chunk), so the meter renders
 		// USAGE-ONLY (owner amendment: never a fallback window).
 		assert.match(html, /data-testid="stats-context">11k</);
-		// pi catalog price 0.15/0.5 per 1M (drifted in pi-ai 0.87.1):
-		// each turn 10k×0.15 + 1k×0.5 = $0.002 → two = $0.0040
-		assert.match(html, /data-testid="stats-cost">\$0\.0040</);
+		// each turn bills one credit (the billing unit), regardless of USD pricing
+		assert.match(html, /data-testid="stats-cost">2 kredit</);
 		// draft model pill stays "Otomatis" — SSR never leaks the strong slot
 		// id; the turn log below still folds the ACTUAL models billed
 		assert.match(html, /data-testid="stats-model"[^>]*>\s*<span[^>]*>Otomatis<\/span>/);
 	});
 
-	it("shows — for cost when every turn is unpriceable, never a fake $0", () => {
+	it("prices custom/legacy models in credits — never Unpriced, never a fake $0", () => {
+		const legacy = turn({ id: "legacy", messageId: "legacy", model: "custom:cheap" });
+		const current = turn({ id: "current", messageId: "current", model: "custom:deepseek/deepseek-v4.1-flash-1214" });
 		const html = renderToStaticMarkup(
-			<StatsBar turns={[turn({ model: "nope/unknown" })]} contextTokens={11_000} pricing={sessionCost({ turns: [turn({ model: "nope/unknown" })] })} />,
+			<StatsBar turns={[legacy, current]} contextTokens={11_000} pricing={sessionCost({ turns: [legacy, current] })} />,
 		);
-		assert.match(html, /data-testid="stats-cost">—</);
+		assert.match(html, /data-testid="stats-cost">2 kredit</);
 		// unknown model: no catalog limit exists, but the footprint is
 		// still an honest reading — usage-only (never "—" theater over
 		// real data, never a fake window)
 		assert.match(html, /data-testid="stats-context">11k</);
+		const unknown = renderToStaticMarkup(
+			<StatsBar turns={[turn({ model: "nope/unknown" })]} contextTokens={11_000} pricing={sessionCost({ turns: [turn({ model: "nope/unknown" })] })} />,
+		);
+		assert.match(unknown, /data-testid="stats-cost">1 kredit</);
+		assert(!unknown.includes("Unpriced"));
 	});
 
 	it("unknown context is explicit; changing the selected limit preserves the measurement", () => {

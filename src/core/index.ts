@@ -115,4 +115,5 @@ export type * from "./plugin-ui.ts";
 export type * from "./plugin-tree.ts";
 export * from "./plugin-agents.ts";
 export * from "./plans.ts";
+export * from "./credit-rate.ts";
 export * from "./turn-limits.ts";

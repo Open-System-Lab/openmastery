@@ -2,8 +2,8 @@
 
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CLAUDE_CODE_PROVIDER, sessionCacheHitRate, subscriptionLabels, subscriptionLabel, type cliContextWindowOf, type SessionPricing, type TurnUsage } from "@/src/core";
-import { formatTokens, formatUsd, planCostLabel, prettyModel } from "@/components/usage-format";
+import { CLAUDE_CODE_PROVIDER, DICTATION_COPY, creditLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnUsage } from "@/src/core";
+import { formatTokens, prettyModel } from "@/components/usage-format";
 import { ModelControl, catalogLimits, useModelCatalog } from "@/components/model-picker";
 import { usePopoverDismiss } from "@/components/popover-dismiss";
 import { INTERACTION_LAYER_Z_BASE } from "@/components/host-dialog";
@@ -46,7 +46,6 @@ export function StatsBar({
 	turns,
 	contextTokens = null,
 	cliContextWindow = null,
-	pricing,
 	dictationSlot,
 	chatId,
 	leadingSlot,
@@ -56,6 +55,8 @@ export function StatsBar({
 	turns: TurnUsage[];
 	contextTokens?: number | null;
 	cliContextWindow?: ReturnType<typeof cliContextWindowOf>;
+	/** Server-side USD pricing fold. Kept on the payload for other surfaces;
+	 *  this panel reports credits (the billing unit, core/credit-rate.ts). */
 	pricing?: SessionPricing;
 	/** The bound session (per-session models, owner 2026-09-28): present
 	 *  on the in-session bar — the model control binds THE SESSION'S own
@@ -99,13 +100,12 @@ export function StatsBar({
 	const limit = contextLimitForModel(selectedModel, limits, cliContextWindow);
 	const contextLabel = formatContextMeasurement(contextTokens, limit);
 	const cacheHitRate = useMemo(() => sessionCacheHitRate({ turns }), [turns]);
-	const { cost = 0, unpriced = turns.length, subscription = 0 } = pricing ?? {};
-	// Honest cost: show dollars only when at least one turn priced;
-	// otherwise "—" (never a fake $0.0000).
-	const pricedCount = turns.length - unpriced - subscription;
-	const providers = pricing?.subscriptionProviders ?? subscriptionLabels(turns.map((turn) => turn.model));
-	const cliBilled = turns.some((turn) => turn.model.startsWith(`${CLAUDE_CODE_PROVIDER}:`));
-	const costLabel = planCostLabel(pricedCount > 0 ? cost : null, cliBilled ? [...providers, "CLI"] : providers);
+	// OpenMastery bills credits flat (1 kredit per AI reply), whatever the
+	// model — unknown/custom/legacy models keep the default cheap tier, so
+	// there is no unpriced turn and no USD figure to show here.
+	const credits = useMemo(() => sessionCredits(turns), [turns]);
+	const creditsLabel = turns.length > 0 ? creditLabel(credits) : "—";
+	const providers = subscriptionLabels(turns.map((turn) => turn.model));
 
 	return (
 		<div
@@ -142,7 +142,7 @@ export function StatsBar({
 					{contextLabel}
 				</span>
 				<span aria-hidden>·</span>
-				<span data-testid="stats-cost">{costLabel}</span>
+				<span data-testid="stats-cost">{creditsLabel}</span>
 			</button>
 				{portal && createPortal(
 					<div
@@ -165,8 +165,8 @@ export function StatsBar({
 								<p>Window reported by Claude Code; may be lower for auto-compaction.</p>
 							)}
 							<div className="flex justify-between gap-2">
-								<span>{subscription ? "Usage" : "Total cost"}</span>
-								<span className="tabular-nums text-card-foreground">{costLabel}</span>
+								<span>Kredit terpakai</span>
+								<span data-testid="stats-credits" className="tabular-nums text-card-foreground">{creditsLabel}</span>
 							</div>
 							{cacheHitRate !== null && (
 								<div data-testid="stats-cache-hit-rate" className="flex justify-between gap-2">
@@ -174,13 +174,11 @@ export function StatsBar({
 									<span className="tabular-nums text-card-foreground">{(cacheHitRate * 100).toFixed(1)}%</span>
 								</div>
 							)}
+							<div data-testid="stats-dictation-rate" className="flex justify-between gap-2">
+								<span>Dictation</span>
+								<span className="tabular-nums text-card-foreground">{DICTATION_COPY.cost}</span>
+							</div>
 							{providers.includes("ChatGPT") && <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer" className="underline underline-offset-2">Manage ChatGPT usage</a>}
-							{unpriced > 0 && (
-								<div className="flex justify-between gap-2">
-									<span>Unpriced turns</span>
-									<span className="tabular-nums text-card-foreground">{unpriced}</span>
-								</div>
-							)}
 						</div>
 						{turns.length > 0 && (
 							<>
@@ -188,20 +186,17 @@ export function StatsBar({
 									Turns
 								</div>
 								<ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
-									{turns.map((turn, i) => {
-										const c = pricing?.turnCosts[turn.id] ?? null;
-										return (
-											<li key={`${turn.messageId}-${i}`} className="flex items-center justify-between gap-2">
-												<span className="truncate text-muted-foreground">
-													#{i + 1} · {prettyModel(turn.model, true)}
-												</span>
-												<span className="flex shrink-0 items-center gap-2 tabular-nums text-card-foreground">
-													<span className="text-muted-foreground">{turn.steps.length} steps</span>
-													<span>{turn.model.startsWith(`${CLAUDE_CODE_PROVIDER}:`) ? "CLI" : subscriptionLabel(turn.model) ?? (c === null ? "—" : formatUsd(c))}</span>
-												</span>
-											</li>
-										);
-									})}
+									{turns.map((turn, i) => (
+										<li key={`${turn.messageId}-${i}`} className="flex items-center justify-between gap-2">
+											<span className="truncate text-muted-foreground">
+												#{i + 1} · {prettyModel(turn.model, true)}
+											</span>
+											<span className="flex shrink-0 items-center gap-2 tabular-nums text-card-foreground">
+												<span className="text-muted-foreground">{turn.steps.length} steps</span>
+												<span data-testid="stats-turn-credits">{creditLabel(turnCredits(turn.model))}</span>
+											</span>
+										</li>
+									))}
 								</ul>
 							</>
 						)}

@@ -53,19 +53,22 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 	try {
 		await act(async () => render([turn(900)]));
 		const collapsedSummary = summary().textContent;
-		assert.equal(collapsedSummary, "42k·—");
+		assert.equal(collapsedSummary, "42k·1 kredit");
 		assert.equal(cacheRow(), null);
 		assert(!host.textContent?.includes("Cache hit rate"), "no new chip in the collapsed bar");
 
 		await act(async () => summary().click());
 		const detail = statsDetail()!;
 		assert.equal(cacheRow()?.textContent, "Cache hit rate90.0%");
+		assert.equal(detail.querySelector('[data-testid="stats-dictation-rate"]')?.textContent, "Dictation1 menit = 2 kredit", "dictation rate lives in the stats card");
+		assert(!detail.textContent?.includes("Unpriced turns"));
+		assert(!detail.textContent?.includes("Total cost"));
 		assert(detail.contains(cacheRow()));
 		assert.equal(detail.parentElement, host.querySelector('[data-testid="session-body"]'), "portal stays in the session's local paint stratum");
 		await act(async () => cacheRow()!.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true })));
 		assert.equal(statsDetail(), detail, "pointerdown inside the portaled panel stays open");
 		const labels = [...detail.querySelectorAll(".flex.justify-between > span:first-child")].map((el) => el.textContent);
-		assert.deepEqual(labels.slice(0, 3), ["Context (last call)", "Total cost", "Cache hit rate"]);
+		assert.deepEqual(labels.slice(0, 3), ["Context (last call)", "Kredit terpakai", "Cache hit rate"]);
 		assert.equal(summary().textContent, collapsedSummary);
 
 		// A view may open asynchronously with no outside pointerdown. It must
@@ -84,7 +87,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 
 		await act(async () => render([turn(900), { ...turn(0), id: "second", messageId: "second" }]));
 		assert.equal(cacheRow()?.textContent, "Cache hit rate81.8%", "session totals, not the last request or mean percentages");
-		assert.equal(summary().textContent, collapsedSummary);
+		assert.equal(summary().textContent, "42k·2 kredit", "each reply bills one credit");
 
 		for (const turns of [[], [turn(undefined, undefined)], [turn(0)], [turn(0, 900)]]) {
 			await act(async () => render(turns));
