@@ -10,11 +10,14 @@ export async function GET(req: Request) {
 	const hostId = requestHostId(req);
 	if (!hostId) return Response.json({ error: "Host login required" }, { status: 401, headers: NO_STORE });
 	const host = hostById(hostId);
+	if (!host || host.status !== "active") {
+		return Response.json({ error: "Host login required" }, { status: 401, headers: NO_STORE });
+	}
 	const billing = billingStatus(hostId);
 	return Response.json(
 		{
-			email: host?.email ?? "",
-			displayName: host?.displayName ?? "",
+			email: host.email,
+			displayName: host.displayName ?? "",
 			role: billing.role,
 			credits: billing.credits,
 			checkoutReady: billing.configured,
