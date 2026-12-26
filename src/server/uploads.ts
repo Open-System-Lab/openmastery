@@ -165,6 +165,19 @@ export async function sweepExpiredUploads(now = Date.now()): Promise<number> {
 	return removed;
 }
 
+/** Account deletion: remove every upload object + metadata row for one host. */
+export async function deleteHostUploads(hostId: string): Promise<number> {
+	const rows = uploadsDb().prepare("SELECT r2_key FROM uploads WHERE host_id = ?").all(hostId) as { r2_key?: unknown }[];
+	let removed = 0;
+	for (const row of rows) {
+		const key = String(row.r2_key ?? "");
+		if (key) await r2Delete(key);
+		uploadsDb().prepare("DELETE FROM uploads WHERE host_id = ? AND r2_key = ?").run(hostId, key);
+		removed++;
+	}
+	return removed;
+}
+
 export function getUploadForHost(hostId: string, id: string): UploadRecord | null {
 	const row = uploadsDb().prepare("SELECT * FROM uploads WHERE id = ? AND host_id = ?").get(id, hostId) as Record<string, unknown> | undefined;
 	return row ? rowToRecord(row) : null;

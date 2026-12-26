@@ -8,6 +8,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
+import { Button } from "@/components/ui/button";
 import { SettingsRow } from "./controls.tsx";
 
 interface AccountInfo {
@@ -92,6 +93,112 @@ export function ProfilSection() {
 					<SignOutButton />
 				</SettingsRow>
 			</div>
+			<DeleteAccountZone />
+		</div>
+	);
+}
+
+/** The destructive zone: its own bordered block after the ordinary rows.
+ *  Two-step confirm — click "Hapus akun", then type HAPUS — before POST
+ *  /api/account/delete; success leaves for /login (cookie is already dead). */
+export function DeleteAccountZone() {
+	const [confirming, setConfirming] = useState(false);
+	const [phrase, setPhrase] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const ready = phrase.trim() === "HAPUS";
+	async function submit() {
+		if (!ready || busy) return;
+		setBusy(true);
+		setError(null);
+		try {
+			const res = await fetch("/api/account/delete", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ confirm: phrase.trim() }),
+				cache: "no-store",
+			});
+			const body = (await res.json().catch(() => null)) as { error?: string } | null;
+			if (!res.ok) {
+				setError(body?.error ?? "Gagal menghapus akun. Coba lagi.");
+				setBusy(false);
+				return;
+			}
+			window.location.assign("/login");
+		} catch {
+			setError("Gagal menghapus akun. Periksa koneksi lalu coba lagi.");
+			setBusy(false);
+		}
+	}
+	return (
+		<div data-testid="profil-danger-zone" className="mt-2 rounded-md border border-destructive/30 bg-destructive/5 p-3">
+			<SettingsRow label="Hapus akun" hint="Hapus permanen akun dan seluruh data Anda" testid="profil-delete">
+				{!confirming && (
+					<Button
+						type="button"
+						variant="destructive"
+						size="sm"
+						data-testid="profil-delete-account"
+						onClick={() => setConfirming(true)}
+					>
+						Hapus akun
+					</Button>
+				)}
+			</SettingsRow>
+			{confirming && (
+				<div data-testid="profil-delete-confirm" className="mt-3 flex flex-col gap-2 border-t border-border/60 pt-3">
+					<p className="font-prose text-xs text-foreground">
+						Akun, sesi, dan seluruh data Anda akan dihapus permanen. Invoice pembayaran disimpan tanpa identitas untuk kewajiban pajak.
+					</p>
+					<label className="flex flex-col gap-1 text-xs text-muted-foreground">
+						Ketik HAPUS untuk melanjutkan
+						<input
+							type="text"
+							autoCapitalize="characters"
+							autoComplete="off"
+							spellCheck={false}
+							aria-label="Ketik HAPUS untuk konfirmasi"
+							data-testid="profil-delete-phrase"
+							value={phrase}
+							disabled={busy}
+							onChange={(event) => setPhrase(event.target.value)}
+							placeholder="HAPUS"
+							className="h-7 w-40 rounded-sm border border-border bg-background px-2 font-ui text-xs text-foreground outline-none placeholder:text-muted-foreground/60"
+						/>
+					</label>
+					{error && (
+						<p role="alert" data-testid="profil-delete-error" className="text-xs text-destructive">
+							{error}
+						</p>
+					)}
+					<div className="flex justify-end gap-2">
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							data-testid="profil-delete-cancel"
+							disabled={busy}
+							onClick={() => {
+								setConfirming(false);
+								setPhrase("");
+								setError(null);
+							}}
+						>
+							Batal
+						</Button>
+						<Button
+							type="button"
+							variant="destructive"
+							size="sm"
+							data-testid="profil-delete-submit"
+							disabled={busy || !ready}
+							onClick={() => void submit()}
+						>
+							{busy ? "Menghapus…" : "Hapus akun permanen"}
+						</Button>
+					</div>
+				</div>
+			)}
 		</div>
 	);
 }

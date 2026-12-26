@@ -133,6 +133,7 @@ import {
 	teachStepIndex,
 	toolQuestionKind,
 	questionNeedsReveal,
+	QUESTION_TOOLS,
 } from "@/src/core";
 import { ReadingThinkingField } from "@/components/reading-thinking";
 import { toggleAllDisclosures } from "@/components/disclosure-store";
@@ -655,6 +656,19 @@ export function Chat({
 		if ((pluginOwnsDock || pluginProblemIdentity) && status !== "submitted" && status !== "streaming") void reconcile();
 	});
 	const pending = findPendingToolCall(messages, pendingQuestionOf(nativeMessages));
+	// Solo dock counter: this question's ordinal among the session's
+	// questions (host dock counts guests; a solo session has none).
+	const pendingQuestionOrdinal = useMemo(() => {
+		if (!pending) return undefined;
+		let n = 0;
+		for (const m of nativeMessages) {
+			if (m.role !== "assistant") continue;
+			for (const c of m.content) {
+				if (c.type === "toolCall" && (QUESTION_TOOLS as readonly string[]).includes(c.name)) n++;
+			}
+		}
+		return n > 0 ? `#${n}` : undefined;
+	}, [nativeMessages, pending]);
 	const malformedQuestions = malformedQuestionsOf(nativeMessages);
 	// The abort handler reads the pending question from a ref (the window
 	// listener is mount-scoped; the value it needs is render-scoped).
@@ -2196,6 +2210,7 @@ export function Chat({
 					viewReader={inputViewReader}
 					viewTargets={surfaceTarget ? { text: textTarget()!, answer: builtinTarget, thinking: thinkingTarget(), pluginQuestion: pluginQuestionTarget(), pluginProblem: pluginProblemTarget() } : undefined}
 					pending={pending}
+					pendingCounter={pendingQuestionOrdinal}
 					audience={audienceState}
 					onPrepareBuiltin={prepareBuiltin}
 					onBuiltinPendingInput={question => { const target = builtinTarget(question); return !!target && !!pluginManager?.hasPendingSubmissionInput(target); }}
@@ -2545,6 +2560,7 @@ function TranscriptElementReporter({ onElement }: { onElement: (element: HTMLEle
 export function DockOverlay({
 	viewReader, viewTargets, unavailableOccurrence, statsPortalHostRef,
 	pending,
+	pendingCounter,
 	audience = "solo",
 	onPrepareBuiltin, onBuiltinPendingInput, onPrepareThinking, pendingThinkingInput, onPreparePluginQuestion, preparing, preparationStatus,
 	pluginQuestion, pluginDraft, pluginAvailable, pluginReady, onPluginMicAvailable, onPluginSend, onPluginDismiss, unreadablePlugin, reconciliation, onRetrySync,
@@ -2585,6 +2601,8 @@ export function DockOverlay({
 	/** The local session body, outside the transcript's clipping container. */
 	statsPortalHostRef?: React.RefObject<HTMLElement | null>;
 	pending: ReturnType<typeof pendingQuestionOf>;
+	/** Solo header counter (e.g. "#2"), derived from the session's question calls. */
+	pendingCounter?: string;
 	/** solo keeps the interactive learner dock; room is the read-only host dock. */
 	audience?: ChatAudience;
 	onPrepareBuiltin: PrepareBuiltinSubmission;
@@ -2676,6 +2694,11 @@ export function DockOverlay({
 	// Teach-phase mount (session reload with a pending check): the dock starts
 	// as the collapsed invitation too — the check must not pop open on reload.
 	const [expanded, setExpanded] = useState(!requiresReveal);
+	// Solo header tap folds the card to its one-line bar (HostQuestionDock
+	// parity). While manually folded the scroll machine never re-expands it,
+	// and the reserve may shrink so the chat is visible again; a new question
+	// clears the flag in the arrival block below.
+	const manualCollapseRef = useRef(false);
 	// Reveal state (W5): false until the learner clicks the invitation. While
 	// false, the scroll machine must NOT auto-expand at the bottom — the
 	// learner reads the teaching first and opens the check when ready. Once
@@ -2709,6 +2732,7 @@ export function DockOverlay({
 	if (pendingId !== prevPendingIdRef.current) {
 		const wasQuestion = prevPendingIdRef.current !== null;
 		prevPendingIdRef.current = pendingId;
+		manualCollapseRef.current = false;
 		if (pendingId && requiresReveal) {
 			const arrival = revealArrival(wasQuestion);
 			setExpanded(arrival.expanded);
@@ -2861,7 +2885,7 @@ export function DockOverlay({
 	const reserveRef = useRef(0);
 	const offer = useCallback((blockH: number) => {
 		const next = blockH + GRADIENT_H;
-		if (next <= reserveRef.current + 0.5 && pendingRef.current) return;
+		if (next <= reserveRef.current + 0.5 && pendingRef.current && !manualCollapseRef.current) return;
 		// Stamp growth at the source, including child-only field resizes, so
 		// stick-to-bottom's catch-up is not mistaken for the learner leaving.
 		if (shouldStampGeometryMute(next, reserveRef.current, pendingRef.current)) geometryAtRef.current = Date.now();
@@ -2958,6 +2982,7 @@ export function DockOverlay({
 		});
 	};
 	const expandAndReveal = () => {
+		manualCollapseRef.current = false;
 		setRevealed(true); // the teach-check invitation was accepted (W5)
 		setExpanded(true);
 		void suppressFoldDuringReveal();
@@ -3017,6 +3042,9 @@ export function DockOverlay({
 				// left the bottom.
 				if (d > COLLAPSE_DIST && !expandIntentRef.current && !atBottomRef.current && !pending) setExpanded(false);
 			} else if (d < EXPAND_DIST) {
+				// A manually folded solo question stays folded until its bar
+				// is tapped (HostQuestionDock parity): scroll never reopens it.
+				if (manualCollapseRef.current) return;
 				// Teach checks stay collapsed until the learner opens them (W5): the
 				// at-bottom auto-expand would pop the form over the teaching.
 				if (requiresRevealRef.current && !revealedRef.current) return;
@@ -3144,6 +3172,11 @@ export function DockOverlay({
 										reveal={revealPending}
 										phase={phase}
 										onExpand={expandAndReveal}
+										onCollapse={() => {
+											manualCollapseRef.current = true;
+											setExpanded(false);
+										}}
+										counter={pendingCounter}
 										onSubmit={onSubmitAnswer}
 										onPrepareSubmission={onPrepareBuiltin}
 										hasPendingInput={onBuiltinPendingInput}

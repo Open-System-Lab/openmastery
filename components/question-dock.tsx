@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ViewReaderRef, NativeQuestionViewState } from "./session-view-readers";
-import { ArrowDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
+import { ChevronRightIcon, PlayIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { finishDictation, isDictationActive, joinDictation, useDictationTarget } from "@/components/dictation";
 import { useEnterSubmits } from "@/components/enter-submits";
@@ -187,6 +187,11 @@ export interface QuestionDockProps {
 	 */
 	reveal?: boolean;
 	onExpand: () => void;
+	/** Solo dock: tapping the header folds the card to its one-line bar
+	 *  (HostQuestionDock parity). The overlay still owns `expanded`. */
+	onCollapse?: () => void;
+	/** Session counter shown in the header and the folded bar (e.g. "#2"). */
+	counter?: string;
 	onSubmit: (output: QuestionAnswerData) => void;
 	onPrepareSubmission?: PrepareBuiltinSubmission;
 	hasPendingInput?: (question: QuestionData) => boolean;
@@ -230,6 +235,8 @@ export function QuestionDock({
 	expanded,
 	reveal = false,
 	onExpand,
+	onCollapse,
+	counter,
 	onSubmit,
 	onPrepareSubmission,
 	hasPendingInput,
@@ -277,6 +284,7 @@ export function QuestionDock({
 					}}
 					variant={reveal ? "reveal" : "collapsed"}
 					toolLabel={toolLabel}
+					counter={counter}
 					label={
 						(canonical === "quiz" || canonical === "explain") &&
 						normalizeQuizType((parsed as { type?: unknown }).type) === "predict"
@@ -293,6 +301,11 @@ export function QuestionDock({
 					input={parsed}
 					phase={phase}
 					active={expanded}
+					onCollapse={onCollapse && (() => {
+						if (isDictationActive()) void finishDictation().then(onCollapse, () => {});
+						else onCollapse();
+					})}
+					counter={counter}
 					onSubmit={onSubmit}
 					onPrepareSubmission={onPrepareSubmission}
 					hasPendingInput={hasPendingInput}
@@ -322,6 +335,7 @@ export function QuestionDockBar({
 	variant = "collapsed",
 	label,
 	toolLabel,
+	counter,
 }: {
 	toolName: "quiz" | "ask_user_question" | "explain";
 	question: string;
@@ -334,6 +348,8 @@ export function QuestionDockBar({
 	/** The chip's TOOL display name (owner 2026-10-09): probe-phase calls
 	 *  label Probe/Recall — the phase boundary visible in the composer. */
 	toolLabel?: string;
+	/** Session question counter, shown beside the one-line summary. */
+	counter?: string;
 }) {
 	if (variant === "reveal") {
 		return (
@@ -373,8 +389,13 @@ export function QuestionDockBar({
 			<span className="min-w-0 flex-1 text-muted-foreground">
 				<QuestionPreview>{question}</QuestionPreview>
 			</span>
+			{counter && (
+				<span data-testid="question-dock-counter" className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+					{counter}
+				</span>
+			)}
 			<span className="flex shrink-0 items-center gap-1 text-xs font-medium">
-				Answer <ArrowDownIcon className="size-3.5" />
+				Buka ▾
 			</span>
 		</button>
 	);
@@ -388,6 +409,8 @@ function QuestionDockForm({
 	input,
 	phase = "probe",
 	active,
+	onCollapse,
+	counter,
 	onSubmit,
 	onPrepareSubmission,
 	hasPendingInput,
@@ -895,12 +918,28 @@ function QuestionDockForm({
 
 	// The question part (label, question, context) and the answer list are
 	// shared by both arrangements; the refs feed the layout probe.
+	const labelText = `${questionCardLabel(toolName, kind, qd.questionType)}${qd.mode === "multi-select" ? " · select all that apply" : ""}`;
 	const questionPart = (
 		<div ref={questionPartRef} data-question-part="">
-			<div className={QC_LABEL}>
-				{questionCardLabel(toolName, kind, qd.questionType)}
-				{qd.mode === "multi-select" && " · select all that apply"}
-			</div>
+			{onCollapse ? (
+				<button
+					type="button"
+					data-testid="question-dock-toggle"
+					aria-expanded={true}
+					onClick={onCollapse}
+					className="mb-1 flex w-full items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-accent/40"
+				>
+					<span className={cn(QC_LABEL, "mb-0")}>{labelText}</span>
+					{counter && (
+						<span data-testid="question-dock-counter" className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
+							{counter}
+						</span>
+					)}
+					<span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">Tutup ▴</span>
+				</button>
+			) : (
+				<div className={QC_LABEL}>{labelText}</div>
+			)}
 			<div className={QC_QUESTION}>
 				<ToolContentResponse>{qd.question}</ToolContentResponse>
 			</div>

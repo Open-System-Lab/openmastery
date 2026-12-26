@@ -82,3 +82,4 @@ export * from "./admin.ts";
 export * from "./google-oauth.ts";
 export * from "./room-auth.ts";
 export * from "./uploads.ts";
+export * from "./account.ts";
