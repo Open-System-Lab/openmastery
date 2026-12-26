@@ -1,6 +1,6 @@
 /** Solo QuestionDock parity with HostQuestionDock: the expanded card header
- *  carries the collapse toggle (label + counter + "Tutup ▴"), and the folded
- *  bar is the one-line summary (label + question + counter + "Buka ▾"). */
+ *  carries the collapse toggle (label + counter + "Collapse ▴"), and the folded
+ *  bar is the one-line summary (label + question + counter + "Answer"). */
 import React from "react";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -14,7 +14,7 @@ const quizInput = {
 	explanation: "Mercury is the innermost planet.",
 };
 
-test("solo question dock: expanded header shows the collapse toggle; folded bar shows summary + Buka", () => {
+test("solo question dock: expanded header shows the collapse toggle; folded bar shows summary + Answer", () => {
 	const expanded = renderToStaticMarkup(
 		<QuestionDock
 			toolName="quiz"
@@ -32,7 +32,7 @@ test("solo question dock: expanded header shows the collapse toggle; folded bar 
 	assert.match(expanded, /aria-expanded="true"/);
 	assert.match(expanded, /Check/);
 	assert.match(expanded, /#2/);
-	assert.match(expanded, /Tutup ▴/);
+	assert.match(expanded, /Collapse ▴/);
 	assert.match(expanded, /Which planet is closest to the sun\?/);
 
 	const collapsed = renderToStaticMarkup(
@@ -53,5 +53,5 @@ test("solo question dock: expanded header shows the collapse toggle; folded bar 
 	assert.match(collapsed, /Check/);
 	assert.match(collapsed, /Which planet is closest to the sun\?/);
 	assert.match(collapsed, /data-testid="question-dock-counter"[^>]*>#2</);
-	assert.match(collapsed, /Buka ▾/);
+	assert.match(collapsed, /Answer/);
 });

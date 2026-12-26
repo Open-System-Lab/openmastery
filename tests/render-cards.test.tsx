@@ -483,7 +483,7 @@ changed and the final volume must be calculated from the combined gas law.`,
 		assert.ok(html.includes('data-testid="question-dock-bar"'), "the scroll-collapse strip");
 		assert.match(html, /data-testid="question-dock-bar"[^>]*items-center/, "label and actions are vertically centered beside the fixed-height teaser");
 		assert.ok(!html.includes("Check your understanding"), "no invitation copy outside teach phase");
-		assert.match(html, /Buka/, "the strip keeps its Buka (expand) affordance");
+		assert.match(html, /Answer/, "the strip keeps its Answer (expand) affordance");
 	});
 
 	it("after the reveal, the teach check renders the full form (probe default, unchanged)", () => {

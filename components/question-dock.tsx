@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { ViewReaderRef, NativeQuestionViewState } from "./session-view-readers";
-import { ChevronRightIcon, PlayIcon } from "lucide-react";
+import { ArrowDownIcon, ChevronRightIcon, PlayIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { finishDictation, isDictationActive, joinDictation, useDictationTarget } from "@/components/dictation";
 import { useEnterSubmits } from "@/components/enter-submits";
@@ -395,7 +395,7 @@ export function QuestionDockBar({
 				</span>
 			)}
 			<span className="flex shrink-0 items-center gap-1 text-xs font-medium">
-				Buka ▾
+				Answer <ArrowDownIcon className="size-3.5" />
 			</span>
 		</button>
 	);
@@ -935,7 +935,7 @@ function QuestionDockForm({
 							{counter}
 						</span>
 					)}
-					<span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">Tutup ▴</span>
+					<span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">Collapse ▴</span>
 				</button>
 			) : (
 				<div className={QC_LABEL}>{labelText}</div>
