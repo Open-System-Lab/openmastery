@@ -26,7 +26,8 @@ export function createSourceDirectory(deps: { chatStore: ChatStore; graphStore: 
 			organization = { ...raw, folders, placements };
 		}
 		const entries = new Map<string, SourceEntry>();
-		for (const c of deps.chatStore.listChats()) entries.set(c.id, { id: c.id, kind: "chat", chatKind: c.kind, label: c.title, createdAt: c.createdAt });
+		for (const c of deps.chatStore.listChats()) if (!hostId || hostOwnsChat(c.id, hostId))
+			entries.set(c.id, { id: c.id, kind: "chat", chatKind: c.kind, label: c.title, createdAt: c.createdAt });
 		for (const s of deps.graphStore.readSources()) entries.set(s.id, {
 			id: s.id, kind: "notes", label: placementOf(organization, s.id)?.name ?? sourceFileLabel(s.filePath),
 			filePath: s.filePath, createdAt: s.importedAt,
@@ -34,6 +35,10 @@ export function createSourceDirectory(deps: { chatStore: ChatStore; graphStore: 
 		// Preserve graph groups whose naming record is gone; do not resurrect a chat.
 		for (const node of getGraph(deps.graphStore).nodes) for (const p of node.provenance) {
 			if (!entries.has(p.chatId)) entries.set(p.chatId, { id: p.chatId, kind: "missing", label: null, createdAt: null });
+		}
+		if (hostId) {
+			const visible = new Set(entries.keys());
+			organization = { ...organization, placements: Object.fromEntries(Object.entries(organization.placements).filter(([id]) => visible.has(id))) };
 		}
 		return { organization, sources: [...entries.values()] };
 	}
@@ -66,7 +71,7 @@ export function createSourceDirectory(deps: { chatStore: ChatStore; graphStore: 
 		} else {
 			let next;
 			const fresh = freshFolder(hostId);
-			try { next = applyOrganizationAction(full.organization, action, new Set(directory.sources.map((s) => s.id)), fresh); }
+			try { next = applyOrganizationAction(full.organization, action, new Set(full.sources.map((s) => s.id)), fresh); }
 			catch (error) { throw new SourceOrganizationInputError((error as Error).message); }
 			deps.sourceOrganizationStore.write(next);
 			if (action.action === "create-folder") createdFolderId = fresh.id;

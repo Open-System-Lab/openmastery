@@ -75,3 +75,17 @@ test("a folder created by host A is not listed or editable by host B", async () 
 		assert.equal((await sourcesRoute.POST(new Request("http://localhost/api/graph/sources", { method: "POST", body: JSON.stringify({ action: "create-folder", name: "x", parentId: null }) }))).status, 401);
 	} finally { process.env.KUIS2_TEST_HOST = anon; }
 });
+
+test("another host's session titles stay out of POST/DELETE responses too", async () => {
+	const { stores } = await import("../src/server/stores.ts");
+	const { setChatOwner } = await import("../src/server/rooms.ts");
+	const chat = stores.chatStore.createChat("A secret session title");
+	assert.equal(setChatOwner(chat.id, A.id, "teaching"), true);
+	const created = await post(B.cookie, { action: "create-folder", name: "B more", parentId: null });
+	assert.equal(created.status, 200);
+	const body = await created.json() as { sources: { id: string; label: string }[] };
+	assert.equal(body.sources.some((s) => s.id === chat.id), false, "B's POST response excludes A's session");
+	const aBody = await (await get(A.cookie)).json() as { sources: { id: string }[] };
+	assert.equal(aBody.sources.some((s) => s.id === chat.id), true, "A still sees its own session");
+});
+
