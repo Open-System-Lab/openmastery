@@ -40,36 +40,78 @@ interface HostQuestionState {
 }
 
 export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: string }) {
+	// loading → first fetch; ok → state present (possibly question:null);
+	// auth/ended/stale/error are terminal or full-card failures.
+	type DockStatus = "loading" | "ok" | "error" | "auth" | "ended" | "stale";
 	const [state, setState] = useState<HostQuestionState | null>(null);
-	const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+	const [status, setStatus] = useState<DockStatus>("loading");
+	const [refreshFailed, setRefreshFailed] = useState(false);
 	const [loadError, setLoadError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [collapsed, setCollapsed] = useState(false);
 	const lastQuestionId = useRef<number | null>(null);
+	const haveState = useRef(false);
+	const failStreak = useRef(0);
 
 	const fetchState = useCallback(async () => {
+		// Polling pauses while the tab is hidden; visibilitychange resumes it.
+		if (document.hidden) return;
+		const fail = (status: number | null, message: string) => {
+			failStreak.current += 1;
+			if (failStreak.current >= 5) {
+				setRefreshFailed(false);
+				setStatus("stale");
+				return;
+			}
+			if (!haveState.current || failStreak.current >= 3) {
+				setRefreshFailed(false);
+				setLoadError(status === null ? message : `${message} (${status})`);
+				setStatus("error");
+				return;
+			}
+			// Keep the last card through a blip; only a streak becomes an error.
+			setRefreshFailed(true);
+		};
 		try {
 			const res = await fetch(`/api/room/host?chatId=${encodeURIComponent(chatId)}`, { cache: "no-store", credentials: "same-origin" });
 			if (res.ok) {
 				setState(await res.json() as HostQuestionState);
-				setStatus("ok");
+				haveState.current = true;
+				failStreak.current = 0;
+				setRefreshFailed(false);
 				setLoadError("");
+				setStatus("ok");
+			} else if (res.status === 401) {
+				setStatus("auth");
+			} else if (res.status === 404) {
+				// Room row is gone: closed or swept. Terminal — stop polling.
+				setStatus("ended");
 			} else {
-				setLoadError(`Couldn't load question (${res.status})`);
-				setStatus("error");
+				fail(res.status, "Couldn't load question");
 			}
 		} catch {
-			setLoadError("Couldn't load question");
-			setStatus("error");
+			fail(null, "Couldn't load question");
 		}
 	}, [chatId]);
 
 	useEffect(() => {
 		void fetchState();
-		const poll = setInterval(() => void fetchState(), 1000);
-		return () => clearInterval(poll);
 	}, [fetchState]);
+
+	const stopPolling = status === "auth" || status === "ended" || status === "stale";
+	useEffect(() => {
+		if (stopPolling) return;
+		const poll = setInterval(() => void fetchState(), 1000);
+		const onVisible = () => {
+			if (!document.hidden) void fetchState();
+		};
+		document.addEventListener("visibilitychange", onVisible);
+		return () => {
+			clearInterval(poll);
+			document.removeEventListener("visibilitychange", onVisible);
+		};
+	}, [fetchState, stopPolling]);
 
 	const q = state?.question;
 
@@ -134,7 +176,21 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 
 	return (
 		<div data-testid="host-question-dock" data-readonly="1" data-collapsed={collapsed ? "1" : "0"} className="px-4 py-2">
-			{q ? (
+			{status === "auth" ? (
+				<p role="alert" data-testid="host-question-auth" className="text-xs text-muted-foreground">
+					Sesi login berakhir — masuk ulang untuk melanjutkan.{" "}
+					<a href="/login" className="font-medium text-foreground underline">Masuk ulang</a>
+				</p>
+			) : status === "ended" ? (
+				<p data-testid="host-question-ended" className="text-xs text-muted-foreground">Sesi kelas berakhir.</p>
+			) : status === "stale" ? (
+				<p role="alert" data-testid="host-question-stale" className="text-xs text-muted-foreground">
+					Perlu pembaruan halaman — muat ulang.{" "}
+					<button type="button" onClick={() => window.location.reload()} className="min-h-7 rounded-md border border-border px-2 text-xs font-medium text-foreground hover:bg-accent">Muat ulang</button>
+				</p>
+			) : status === "error" ? (
+				<p role="alert" data-testid="host-question-error" className="text-xs text-destructive">{loadError}</p>
+			) : q ? (
 				<>
 					<div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-1 py-1.5">
 						<button
@@ -209,6 +265,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 							)}
 							<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
 								<span>mean confidence {state?.meanConfidence === null || state?.meanConfidence === undefined ? "—" : `${state.meanConfidence}%`}</span>
+							{refreshFailed && <span data-testid="host-refresh-failed" className="text-muted-foreground/80">· penyegaran gagal</span>}
 								<span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide">host view · read-only</span>
 							</div>
 							{q.revealed && q.explanation && (
@@ -234,10 +291,10 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 				</>
 			) : status === "loading" ? (
 				<p className="text-xs text-muted-foreground">Loading question…</p>
-			) : status === "error" ? (
-				<p role="alert" data-testid="host-question-error" className="text-xs text-destructive">{loadError}</p>
 			) : (
-				<p data-testid="host-question-empty" className="text-xs text-muted-foreground">No pending question</p>
+				<p data-testid="host-question-empty" className="text-xs text-muted-foreground">
+					No pending question{refreshFailed && <span data-testid="host-refresh-failed"> · penyegaran gagal</span>}
+				</p>
 			)}
 		</div>
 	);
