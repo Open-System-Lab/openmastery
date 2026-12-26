@@ -386,6 +386,12 @@ function DictationBarInner({ dictation, disabled = false }: { dictation: Dictati
 					{DICTATION_COPY.wallTitle}. {DICTATION_COPY.wallBody}
 				</span>
 			)}
+			{creditWall && (
+				<button type="button" data-testid="dictation-wall-buy" onClick={() => openSettings("profil")}
+					className="shrink-0 text-[11px] underline underline-offset-2 text-muted-foreground hover:text-foreground">
+					Beli kredit
+				</button>
+			)}
 			{usedCredits !== null && (
 				<span data-testid="dictation-used" className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
 					{DICTATION_COPY.used(usedCredits)}

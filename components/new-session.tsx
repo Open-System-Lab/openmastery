@@ -11,7 +11,6 @@ import { useFieldCycle } from "@/components/field-cycle";
 import { useOptionalInteractionLayers } from "./interaction-layers";
 import { isInteractionScopeEligible } from "./plugin-input-focus";
 import { SidebarToggle } from "@/components/sidebar";
-import { SignOutButton } from "@/components/sign-out-button";
 import { PluginComposerBarSlot } from "@/components/plugin-chrome";
 import { KindSwitch } from "@/components/kind-switch";
 import { readStoredSessionAudience } from "@/components/audience-store";
@@ -251,9 +250,6 @@ export function DraftShell({
 			<header style={chromeStyle} className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 px-3 py-2 narrow:pt-[max(0.5rem,env(safe-area-inset-top))]">
 				<div className="pointer-events-auto">
 					<SidebarToggle />
-				</div>
-				<div className="pointer-events-auto ml-auto">
-					<SignOutButton />
 				</div>
 			</header>
 		</div>

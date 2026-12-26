@@ -15,7 +15,6 @@ import { useFieldCycle } from "@/components/field-cycle";
 import { useOptionalInteractionLayers } from "./interaction-layers";
 import { isInteractionScopeEligible } from "./plugin-input-focus";
 import { SidebarToggle } from "@/components/sidebar";
-import { SignOutButton } from "@/components/sign-out-button";
 import { StatsBar } from "@/components/stats-bar";
 import { PluginComposerBarSlot } from "@/components/plugin-chrome";
 import { readStoredSessionAudience } from "@/components/audience-store";
@@ -338,9 +337,6 @@ export function Home({
 				{/* The graph's folder filter portals here (view only; graph
 				    rendering on). Empty when GraphView renders no control. */}
 				<div ref={setFolderFilterSlot} data-testid="graph-folder-filter-slot" className="pointer-events-auto empty:hidden" />
-				<div className="pointer-events-auto ml-auto">
-					<SignOutButton />
-				</div>
 			</header>
 
 			{/* First-run setup (unconfigured): the CTA's target and the send
