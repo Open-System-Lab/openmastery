@@ -49,7 +49,7 @@
 }
 
 /* Palette (owner's hexes): main #141414, raised #1C1C1C, edges #434343.
-   Mono chrome = JetBrains Mono; prose = Source Sans 3; titles = CMU Serif.
+   Mono = JetBrains Mono (code/pills only); UI + prose = Source Sans 3; titles = Fraunces.
    Dark is the default variant (:root) and the `.dark` class on <html>.
    THEMES (theme wave, 2026-11-04): the active theme's colors land as
    inline variables on <html> (app/layout.tsx first paint, then the
@@ -124,21 +124,12 @@
 	color-scheme: light;
 }
 
-/* CMU Serif bold (titles) — bundled local file, no CDN dependency. */
-@font-face {
-	font-family: "lh-cmu";
-	src: url("/fonts/cmunbx.ttf") format("truetype");
-	font-weight: 700;
-	font-style: normal;
-	font-display: swap;
-}
-
 @theme inline {
-	/* Chrome/code = JetBrains Mono; sans surfaces follow the reading font
-	   (Source Sans 3 by default). The loading-face variables attach in
-	   app/layout.tsx. Keep the sans alias pointed at the RUNTIME prose token,
-	   not the loading face, so font-sans also honors Appearance changes. */
-	--font-ui: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+	/* UI + chrome = Source Sans 3 (fixed default face, independent of the
+	   Appearance reading font). Code/mono = JetBrains Mono. The loading-face
+	   variables attach in app/layout.tsx. font-sans stays pointed at the
+	   RUNTIME prose token so font-sans honors Appearance changes. */
+	--font-ui: var(--font-sans3), system-ui, -apple-system, sans-serif;
 	--font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 	--font-sans: var(--font-prose);
 	/* The modular type ladder — each size carries its own line-height.
@@ -266,14 +257,11 @@ body {
 	overflow-y: auto;
 }
 
-/* Session-name weight (owner, fix wave round 3): with the serif toggle
-   OFF, --font-title resolves to the prose font — Source Sans 3 is loaded
-   as a VARIABLE font, and without an explicit weight the titles render at
-   400, a whisper next to CMU's bold-only face. Request 900: the variable
-   font takes it, and CMU (a single 700 face) snaps to its nearest
-   available weight — the same rendering it already had. */
+/* Title weight: Fraunces variable (opsz on) at 600 — warm study serif, not
+   a LaTeX slab; with the serif toggle OFF --font-title resolves to
+   Source Sans 3 and takes the same 600. */
 .font-title {
-	font-weight: 900;
+	font-weight: 600;
 }
 
 .lh-prose :where(strong, b) {
@@ -868,7 +856,7 @@ body {
    utilities read these vars; Source Sans 3 remains the default/loading face. */
 @theme {
 	--font-prose: var(--font-sans3), ui-sans-serif, system-ui, sans-serif;
-	--font-title: "lh-cmu", serif;
+	--font-title: var(--font-fraunces), Georgia, serif;
 }
 
 /* Card enter (owner round, 2026-10-05): the transcript cards' one-shot

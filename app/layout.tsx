@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import { connection } from "next/server";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -14,10 +14,11 @@ import { headers } from "next/headers";
 import { readThemeBoot, hostIdFromCookieHeader, requestLangFromCookieHeader } from "@/src/server";
 import { LangProvider } from "@/components/i18n";
 
-// Chrome = JetBrains Mono, teaching prose = Source Sans 3, titles = CMU
-// Serif (the bundled lh-cmu @font-face in globals.css — no CDN).
+// Mono = JetBrains Mono (code/pills only), UI + prose = Source Sans 3,
+// titles = Fraunces (warm study serif, optical size axis on).
 const ui = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains" });
 const prose = Source_Sans_3({ subsets: ["latin"], variable: "--font-sans3" });
+const title = Fraunces({ subsets: ["latin"], weight: "variable", axes: ["opsz"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
 	title: "OpenMastery",
@@ -56,7 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 	return (
 		<html
 			lang={lang}
-			className={`${theme.mode} ${ui.variable} ${prose.variable}`}
+			className={`${theme.mode} ${ui.variable} ${prose.variable} ${title.variable}`}
 			style={vars as React.CSSProperties}
 			suppressHydrationWarning
 		>

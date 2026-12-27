@@ -33,11 +33,11 @@ const FLOW = [
  * OpenMastery's own Indonesian words and product stills. */
 export function Landing({ checkoutReady = false }: { checkoutReady?: boolean }) {
 	return (
-		<div className="min-h-dvh w-full bg-background text-foreground">
+		<div className="min-h-dvh w-full bg-background font-prose text-foreground">
 			<header className="sticky top-0 z-20 border-b border-border bg-background/85 backdrop-blur">
 				<div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-6">
 					<Link href="/" className="font-title text-lg lowercase tracking-tight">openmastery</Link>
-					<nav className="flex items-center gap-4 text-sm text-muted-foreground sm:gap-6">
+					<nav className="flex items-center gap-4 text-base text-muted-foreground sm:gap-6">
 						<a href="#cara-kerja" className="hover:text-foreground">Cara kerja</a>
 						<a href="#harga" className="hover:text-foreground">Harga</a>
 						<Link href="/login" className="rounded-md border border-border px-3 py-1.5 text-foreground">Masuk</Link>
@@ -48,11 +48,11 @@ export function Landing({ checkoutReady = false }: { checkoutReady?: boolean }) 
 			<main className="mx-auto w-full max-w-5xl px-5 pb-16 sm:px-6">
 				<section className="grid grid-cols-1 items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-12">
 					<div className="min-w-0">
-						<p className="text-xs uppercase tracking-widest text-muted-foreground">Kelas &amp; belajar mandiri · Antarmuka Bahasa Indonesia</p>
+						<p className="text-sm uppercase tracking-widest text-muted-foreground">Kelas &amp; belajar mandiri · Antarmuka Bahasa Indonesia</p>
 						<h1 className="mt-3 font-title text-4xl leading-tight tracking-tight sm:text-5xl">
 							Belajar sampai paham, bukan sekadar selesai.
 						</h1>
-						<p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
+						<p className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">
 							Agen memeriksa pemahamanmu dulu lewat pertanyaan, menyusun rencana pelajaran, lalu mengajar selangkah demi selangkah dan memberi soal latihan. Peserta di kelas menjawab dari HP lewat kode 6 karakter — tanpa akun, tanpa aplikasi.
 						</p>
 						<div className="mt-6 flex flex-wrap gap-3">
@@ -100,22 +100,22 @@ export function Landing({ checkoutReady = false }: { checkoutReady?: boolean }) 
 				</section>
 
 				<section aria-label="Alur belajar" className="border-y border-border py-8">
-					<ol className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+					<ol className="grid grid-cols-1 gap-3 text-base sm:grid-cols-2 lg:grid-cols-4">
 						{FLOW.map(([n, title, line]) => (
 							<li key={n} className="min-w-0">
 								<div className="h-full min-w-0 rounded-lg border border-border bg-card px-3 py-2">
 									<p className="font-medium text-foreground"><span className="mr-1 font-title text-muted-foreground" aria-hidden="true">{n}.</span>{title}</p>
-									<p className="mt-0.5 text-xs text-muted-foreground">{line}</p>
+									<p className="mt-0.5 text-sm text-muted-foreground">{line}</p>
 								</div>
 							</li>
 						))}
 					</ol>
 				</section>
 
-				<div className="space-y-20 py-16 text-sm leading-relaxed">
+				<div className="space-y-20 py-16 text-lg leading-relaxed">
 					<section id="masalahnya" className="scroll-mt-16">
 						<SectionHead num="I.">Masalahnya</SectionHead>
-						<p className="mt-4 max-w-2xl text-base text-muted-foreground">
+						<p className="mt-4 max-w-2xl text-muted-foreground">
 							Di kelas, yang menjawab biasanya orang yang sama. Sisanya diam — belum tentu tidak paham, belum tentu paham. Presenter tidak bisa melihat bedanya tanpa menebak.
 						</p>
 						<p className="mt-3 max-w-2xl text-muted-foreground">
@@ -169,7 +169,7 @@ export function Landing({ checkoutReady = false }: { checkoutReady?: boolean }) 
 						<SectionHead num="III.">Latihan</SectionHead>
 						<div className="mt-4 flex flex-col gap-6">
 							<div className="min-w-0">
-								<p className="max-w-2xl text-base text-muted-foreground">
+								<p className="max-w-2xl text-muted-foreground">
 									AI memberi soal, kamu kerjakan dan tulis langkah pikiranmu; solusinya ditunjukkan saat soal selesai. Soal dan petunjuk menyesuaikan alasanmu. Pilih A–D, geser seberapa yakin (0–100), tulis alasanmu bila mau.
 								</p>
 								<p className="mt-3 max-w-2xl text-muted-foreground">
@@ -196,7 +196,7 @@ export function Landing({ checkoutReady = false }: { checkoutReady?: boolean }) 
 								<p className="mt-1 text-muted-foreground">Kamu memandu; peserta masuk lewat kode.</p>
 							</div>
 						</div>
-						<p className="mt-6 max-w-2xl text-base text-muted-foreground">Mengajar sekelas — pertanyaan ke HP peserta, jawaban di layar Anda. Tiga langkah. Satu kelas. Tanpa aplikasi untuk peserta.</p>
+						<p className="mt-6 max-w-2xl text-muted-foreground">Mengajar sekelas — pertanyaan ke HP peserta, jawaban di layar Anda. Tiga langkah. Satu kelas. Tanpa aplikasi untuk peserta.</p>
 						<ol className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
 							<li className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-card p-5 md:col-span-2">
 								<div className="min-w-0">
@@ -241,14 +241,14 @@ export function Landing({ checkoutReady = false }: { checkoutReady?: boolean }) 
 
 					<section id="peta" className="scroll-mt-16">
 						<SectionHead num="V.">Peta pemahaman</SectionHead>
-						<p className="mt-4 max-w-2xl text-base text-muted-foreground">
+						<p className="mt-4 max-w-2xl text-muted-foreground">
 							Setiap sesi meninggalkan catatan tentang apa yang sudah kamu pahami dan bagaimana kaitannya — satu peta yang menjadi halaman utama aplikasi. Sesi berikutnya melanjutkan dari peta itu: bahan yang sudah kamu pelajari bisa dipilih lagi, dan bagian yang masih lemah terlihat.
 						</p>
 					</section>
 
 					<section id="materi" className="scroll-mt-16">
 						<SectionHead num="VI.">Materi</SectionHead>
-						<p className="mt-4 max-w-2xl text-base text-muted-foreground">
+						<p className="mt-4 max-w-2xl text-muted-foreground">
 							<strong className="font-medium text-foreground">Unggah materi</strong> — kirim PDF, dokumen Office/OpenDocument, teks/Markdown/CSV/JSON, gambar, atau berkas kode lewat tombol lampiran di kotak tulis (hingga 25 MB per berkas). Berkas disimpan di Cloudflare R2, dihapus otomatis 24 jam setelah diunggah, dan dirujuk agen sebagai bahan pelajaran.
 						</p>
 					</section>
