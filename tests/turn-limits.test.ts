@@ -123,7 +123,8 @@ test("host pill: remaining prepaid + binding free cap, low/amber/red, zero copy"
 	// 23/60 week + 7/20 session → session binds (13 left of 20).
 	const ok = turnPillModel(buildTurnUsage(23, 7, 0));
 	assert.ok(ok);
-	assert.equal(ok!.text, "Sisa kuota gratis sesi 13/20");
+	assert.equal(ok!.text, "Giliran sesi ini: 13/20");
+	assert.equal(turnPillModel(buildTurnUsage(23, 7, 0), 0, "en")!.text, "Session turns left: 13/20");
 	assert.equal(ok!.compact, "13/20");
 	assert.equal(ok!.tone, "normal");
 	assert.equal(ok!.ariaLabel, "kuota gratis 37 dari 60 pekan ini · sesi 13 dari 20 · reset Senin 00.00 WIB");
@@ -153,7 +154,7 @@ test("host pill: remaining prepaid + binding free cap, low/amber/red, zero copy"
 	assert.equal(withCredit.text, "Sisa kredit 128 · kuota gratis 8/60");
 	assert.equal(withCredit.compact, "128·8/60");
 	assert.equal(withCredit.tone, "normal");
-	assert.equal(turnPillModel(buildTurnUsage(18, 7, 0), 128)!.text, "Sisa kredit 128 · kuota gratis sesi 13/20");
+	assert.equal(turnPillModel(buildTurnUsage(18, 7, 0), 128)!.text, "Sisa kredit 128 · Giliran sesi ini: 13/20");
 	assert.equal(turnPillModel(buildTurnUsage(18, 7, 0), 10)!.tone, "amber");
 	assert.equal(turnPillModel(buildTurnUsage(18, 7, 0), 11)!.tone, "normal");
 	// Dot thousands in the balance.
@@ -212,7 +213,7 @@ test("credit ledger: additive balance, emitted in usage.credit, suppresses block
 	assert.equal(usage.blocked, null);
 	assert.equal(usage.session.used, 20);
 	const pill = turnPillModel(usage);
-	assert.equal(pill?.text, "Sisa kredit 400 · kuota gratis sesi 0/20");
+	assert.equal(pill?.text, "Sisa kredit 400 · Giliran sesi ini: 0/20");
 	assert.equal(pill?.tone, "normal");
 	assert.match(turnUsageRow(usage) ?? "", /Kredit AI: 400/);
 });

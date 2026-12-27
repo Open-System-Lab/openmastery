@@ -19,12 +19,14 @@ describe("credit rate card", () => {
 		}
 		assert.equal(sessionCredits([turn("custom:cheap", "a"), turn("custom:deepseek/deepseek-v4.1-flash-1214", "b")]), 2);
 		assert.equal(creditLabel(13), "13 kredit");
+		assert.equal(creditLabel(1, "en"), "1 credit");
+		assert.equal(creditLabel(2, "en"), "2 credits");
 	});
 
 	it("host turn pill counts the same unit one per reply, so its session total equals the stats credits", () => {
 		const turns = [turn("custom:cheap", "a"), turn("custom:deepseek/deepseek-v4.1-flash-1214", "b")];
 		const usage = buildTurnUsage(sessionCredits(turns), sessionCredits(turns), Date.now());
-		assert.equal(turnPillModel(usage)?.text, "Sisa kuota gratis sesi 18/20");
+		assert.equal(turnPillModel(usage)?.text, "Giliran sesi ini: 18/20");
 	});
 });
 

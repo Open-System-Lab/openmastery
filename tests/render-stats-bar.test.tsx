@@ -2,6 +2,7 @@ import { renderWithInteractionLayers as renderToStaticMarkup } from "./interacti
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { StatsBar, formatContextMeasurement } from "../components/stats-bar.tsx";
+import { LangProvider } from "../components/i18n.tsx";
 import { sessionCost } from "../src/server/pricing.ts";
 import { catalogLimits } from "../components/model-picker.tsx";
 import type { ModelCatalogEntry, ModelCatalogResponse } from "../src/core/contracts.ts";
@@ -35,6 +36,7 @@ describe("stats bar", () => {
 		assert.match(html, /data-testid="stats-bar"/);
 		// pre-chat: no summary button, no "—" theater (the knowledge-context
 		// slider died with the injection — the left side is simply empty)
+		// ... but a chatId-backed session pre-first-turn shows 0 kredit, not "—".
 		assert.ok(!html.includes('data-testid="stats-summary"'), "no summary button pre-chat");
 		assert.ok(!html.includes('data-testid="stats-context"'), "no context figure pre-chat");
 		assert.ok(!html.includes('data-testid="stats-cost"'), "no cost figure pre-chat");
@@ -91,6 +93,10 @@ describe("stats bar", () => {
 		assert.match(html, /data-testid="stats-context">\?</);
 		const empty = renderToStaticMarkup(<StatsBar chatId="fixture" turns={[]} />);
 		assert.match(empty, /data-testid="stats-context">\?</);
+		assert.match(empty, /data-testid="stats-cost">0 kredit</);
+		const en = renderToStaticMarkup(<LangProvider initialLang="en"><StatsBar chatId="fixture" turns={[turn(), turn()]} contextTokens={11_000} /></LangProvider>);
+		assert.match(en, /data-testid="stats-cost">2 credits</);
+		assert.ok(!en.includes("kredit"), "EN chrome never leaks the ID unit");
 	});
 
 	it("prettyModel strips only the vendor path, preserving versions, dates and variants", () => {

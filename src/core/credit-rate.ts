@@ -8,6 +8,8 @@
  * Shared by the model picker, the session stats panel and the host turn pill
  * so the numbers agree: a session's credits used == its metered AI turns.
  */
+import { DEFAULT_LANG, type Lang } from "./i18n.ts";
+
 export const DEFAULT_TURN_CREDITS = 1;
 export const DEFAULT_CREDIT_TIER = "cheap";
 
@@ -37,7 +39,8 @@ export function sessionCredits(turns: readonly { model: string }[]): number {
 	return turns.reduce((sum, turn) => sum + turnCredits(turn.model), 0);
 }
 
-export function creditLabel(credits: number): string {
+export function creditLabel(credits: number, lang: Lang = DEFAULT_LANG): string {
+	if (lang === "en") return `${credits} ${credits === 1 ? "credit" : "credits"}`;
 	return `${credits} kredit`;
 }
 
