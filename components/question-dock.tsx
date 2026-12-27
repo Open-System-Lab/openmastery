@@ -179,8 +179,9 @@ export interface QuestionDockProps {
 	toolName: "quiz" | "probe" | "ask_user_question" | "explain" | "recall";
 	toolCallId: string;
 	input: QuizToolInput | AskToolInput | ExplainToolInput;
-	/** Collapse state, owned by the DockOverlay (it drives the shell's height morph). */
-	expanded: boolean;
+	/** Collapse state. Omit to let the dock own it per question (the overlay
+	 *  may still control it with its height morph). */
+	expanded?: boolean;
 	/**
 	 * Teach-phase check awaiting its reveal (vision §2, W5): while collapsed,
 	 * the bar is the "Check your understanding" invitation instead of the
@@ -188,7 +189,7 @@ export interface QuestionDockProps {
 	 * has revealed (afterwards the normal collapse machine rules apply).
 	 */
 	reveal?: boolean;
-	onExpand: () => void;
+	onExpand?: () => void;
 	/** Solo dock: tapping the header folds the card to its one-line bar
 	 *  (HostQuestionDock parity). The overlay still owns `expanded`. */
 	onCollapse?: () => void;
@@ -229,6 +230,24 @@ export interface QuestionDockProps {
 	onLayout?: (layout: QuestionLayout | null) => void;
 }
 
+/** Per-question collapse state: a new question id always starts expanded;
+ *  the same id keeps its collapse state. The id lives in the value, so a
+ *  switched question resets in the same render (no effect, no stale frame). */
+export function useQuestionDockCollapse(questionId: string) {
+	const [state, setState] = useState<{ id: string; collapsed: boolean }>({ id: questionId, collapsed: false });
+	const collapsed = state.id === questionId ? state.collapsed : false;
+	const setCollapsed = useCallback(
+		(next: boolean | ((prev: boolean) => boolean)) => {
+			setState((s) => {
+				const prev = s.id === questionId ? s.collapsed : false;
+				return { id: questionId, collapsed: typeof next === "function" ? next(prev) : next };
+			});
+		},
+		[questionId],
+	);
+	return { collapsed, setCollapsed };
+}
+
 export function QuestionDock({
 	viewReader,
 	toolName,
@@ -260,6 +279,8 @@ export function QuestionDock({
 	const canonical =
 		toolName === "probe" ? "quiz" : toolName === "recall" ? "explain" : toolName;
 	const { t } = useChrome();
+	const { collapsed, setCollapsed } = useQuestionDockCollapse(toolCallId);
+	const isExpanded = expanded ?? !collapsed;
 	// The chip's display name carries the tool's OWN name (owner
 	// 2026-10-09): probe-phase questions label Probe/Recall in the
 	// composer; teach tools keep the standing labels.
@@ -275,15 +296,23 @@ export function QuestionDock({
 	if (!parsed) {
 		return <MalformedQuestion />;
 	}
+	const handleExpand = () => {
+		setCollapsed(false);
+		onExpand?.();
+	};
+	const handleCollapse = () => {
+		setCollapsed(true);
+		onCollapse?.();
+	};
 	return (
 		<>
-			{!expanded && (
+			{!isExpanded && (
 				<QuestionDockBar
 					toolName={canonical}
 					question={parsed.question}
 					onExpand={() => {
-						if (isDictationActive()) void finishDictation().then(onExpand, () => {});
-						else onExpand();
+						if (isDictationActive()) void finishDictation().then(handleExpand, () => {});
+						else handleExpand();
 					}}
 					variant={reveal ? "reveal" : "collapsed"}
 					toolLabel={toolLabel}
@@ -296,18 +325,18 @@ export function QuestionDock({
 					}
 				/>
 			)}
-			<div className={expanded ? "dock-variant" : "invisible h-0 overflow-hidden"}>
+			<div className={isExpanded ? "dock-variant" : "invisible h-0 overflow-hidden"}>
 				<QuestionDockForm
 					viewReader={viewReader}
 					toolName={toolName}
 					toolCallId={toolCallId}
 					input={parsed}
 					phase={phase}
-					active={expanded}
-					onCollapse={onCollapse && (() => {
-						if (isDictationActive()) void finishDictation().then(onCollapse, () => {});
-						else onCollapse();
-					})}
+					active={isExpanded}
+					onCollapse={expanded === undefined || onCollapse ? () => {
+						if (isDictationActive()) void finishDictation().then(handleCollapse, () => {});
+						else handleCollapse();
+					} : undefined}
 					counter={counter}
 					onSubmit={onSubmit}
 					onPrepareSubmission={onPrepareSubmission}
