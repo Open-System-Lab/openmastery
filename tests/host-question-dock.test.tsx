@@ -99,15 +99,15 @@ test("host question dock: 401 is terminal auth with login CTA, polling stops", a
 test("host question dock: first-load network failure and question:null still render proper states", async () => {
 	const failed = await mount([async () => { throw new Error("offline"); }]);
 	try {
-		const text = await settle(failed.host, /Couldn't load question$/);
-		assert.match(text, /Couldn't load question$/);
+		const text = await settle(failed.host, /Gagal memuat pertanyaan$/);
+		assert.match(text, /Gagal memuat pertanyaan$/);
 		assert.doesNotMatch(text, /Loading question…/);
 	} finally { await failed.unmount(); }
 
 	const empty = await mount([ok(false)]);
 	try {
-		const text = await settle(empty.host, /No pending question/);
-		assert.match(text, /No pending question/);
+		const text = await settle(empty.host, /Belum ada pertanyaan/);
+		assert.match(text, /Belum ada pertanyaan/);
 	} finally { await empty.unmount(); }
 });
 
@@ -118,7 +118,7 @@ test("host question dock: one transient blip keeps the live card + 'penyegaran g
 		const text = await settle(dock.host, /penyegaran gagal/);
 		assert.match(text, /· penyegaran gagal/);
 		assert.match(text, /What is 2 \+ 2\?/);
-		assert.doesNotMatch(text, /Couldn't load question/);
+		assert.doesNotMatch(text, /Gagal memuat pertanyaan/);
 		assert.equal(dock.host.querySelector('[data-testid="host-question-error"]'), null);
 		// Next successful poll clears the hint and keeps the card.
 		const start = Date.now();
@@ -132,8 +132,8 @@ test("host question dock: 3 consecutive failures after a state show full error; 
 	const three = await mount([ok(true), fail(500), fail(500), fail(500)]);
 	try {
 		await settle(three.host, /What is 2 \+ 2\?/);
-		const text = await settle(three.host, /Couldn't load question \(500\)/, 4000);
-		assert.match(text, /Couldn't load question \(500\)/);
+		const text = await settle(three.host, /Gagal memuat pertanyaan \(500\)/, 4000);
+		assert.match(text, /Gagal memuat pertanyaan \(500\)/);
 	} finally { await three.unmount(); }
 
 	const five = await mount([ok(true), fail(500), fail(500), fail(500), fail(500), fail(500)]);

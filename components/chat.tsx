@@ -13,6 +13,7 @@ import { scheduleOpeningSubmission } from "./plugin-submission-opening";
 import { activeProblemOccurrenceOf, buildAnswer, toClientQuestion, type PluginSubmission, type PluginSubmissionTarget, type QuestionData } from "@/src/core";
 import { validatePluginBuiltinSubmissionAnswer } from "@/src/core";
 import { turnPillModel, turnWallCopy, type TurnWallCopy, type TurnQuota } from "@/src/core";
+import { useChrome } from "@/components/i18n";
 import type { PlanDef } from "@/src/core";
 import { CheckoutButton } from "./price-table";
 import { visibleQueuedSteers } from "@/components/session-core";
@@ -268,16 +269,18 @@ function SystemLine({ children, testId }: { children: React.ReactNode; testId?: 
 /** One immediate optimistic placeholder; only its wording changes during
  * host-managed submission evaluation. The spinner keeps its identity. */
 export function PendingTurnIndicator({ evaluating }: { evaluating: boolean }) {
+	const { t } = useChrome();
 	return (
 		<span className="flex items-center gap-2 font-ui text-xs font-medium uppercase tracking-wide text-muted-foreground">
-			<BrailleSpinner label={evaluating ? "Evaluating" : "Thinking"} />
-			<Shimmer duration={1}>{evaluating ? "EVALUATING…" : "THINKING…"}</Shimmer>
+			<BrailleSpinner label={evaluating ? t("chat.evaluatingAria") : t("chat.thinkingAria")} />
+			<Shimmer duration={1}>{evaluating ? t("chat.evaluating") : t("chat.thinking")}</Shimmer>
 		</span>
 	);
 }
 
 /** In-room upgrade wall: copy + counters from the single turn-limits config. */
 export function TurnWall({ copy, checkoutReady = false, plans = [] }: { copy: TurnWallCopy; checkoutReady?: boolean; plans?: readonly PlanDef[] }) {
+	const { t } = useChrome();
 	return (
 		<div data-testid="turn-wall" role="status" className="flex flex-col gap-1 px-4 py-3 text-sm">
 			<p className="font-medium text-foreground">{copy.title}</p>
@@ -285,7 +288,7 @@ export function TurnWall({ copy, checkoutReady = false, plans = [] }: { copy: Tu
 			{checkoutReady && (
 				<div className="mt-1 flex flex-wrap gap-2">
 					{plans.filter((plan) => plan.selfServe).map((plan) => (
-						<CheckoutButton key={plan.id} plan={plan} label={`Isi kredit · ${plan.priceLabel}`} className="min-h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50" />
+						<CheckoutButton key={plan.id} plan={plan} label={`${t("billing.cta")} · ${plan.priceLabel}`} className="min-h-8 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground disabled:opacity-50" />
 					))}
 				</div>
 			)}
@@ -298,8 +301,9 @@ export function TurnWall({ copy, checkoutReady = false, plans = [] }: { copy: Tu
  * components, so only role==="host" renders it. Tone is an accent; the
  * numbers are always printed and the aria-label carries the full sentence. */
 export function TurnCounterPill({ role, usage, credit }: { role?: "host" | "guest" | "projector"; usage: TurnQuota | null; credit?: number | null }) {
+	const { lang } = useChrome();
 	if (role !== "host" || !usage) return null;
-	const model = turnPillModel(usage, credit);
+	const model = turnPillModel(usage, credit, lang);
 	if (!model) return null;
 	return (
 		<span
@@ -387,6 +391,7 @@ export function Chat({
 	// turn stream is the VERBATIM AgentEvent passthrough the server emits.
 	const { canonicalMessages, reconciliation, reconcile, pluginQuestionAvailability, pluginQuestionDraft, pluginProblemAvailability, pluginProblemDraft, dismissPluginQuestion, readRecord, readStats, messages, activeMarkdownPartId, nativeMessages, hasConfirmedConversation, contextTokens, send, continueIfOwed, steer, steerQueue, submitAnswer, dismissQuestion, dismissProblem, questionDraft, saveQuestionDraft, status, evaluating, error, stop, clearError, resumeStream, setReattachSettled } =
 		useChatSession({ chatId, initialMessages, initialError, initiallyInFlight });
+	const { lang, t, tf } = useChrome();
 
 	const controller = useOptionalInteractionLayers();
 	const sessionFindScopeRef = useRef<HTMLDivElement | null>(null);
@@ -705,7 +710,7 @@ export function Chat({
 			.catch(() => {});
 	}, [chatId]);
 	useEffect(() => { refreshTurnUsage(); }, [refreshTurnUsage, status, error]);
-	const turnWall = turnUsage ? turnWallCopy(turnUsage) : null;
+	const turnWall = turnUsage ? turnWallCopy(turnUsage, lang) : null;
 
 	const localStream = status === "submitted" || status === "streaming";
 	const busy = localStream || turnInFlight || reconciliation !== "ready";
@@ -2181,10 +2186,10 @@ export function Chat({
 							{openingError && <p role="alert" className="text-sm text-destructive">{OPENING_PROMPT_FAILURE}</p>}
 							{error && !parseTurnLimitRefusal(error.message) && (
 								<div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-sm">
-									<span>Something went wrong: {error.message}</span>
+									<span>{tf("chat.somethingWrong", { message: error.message })}</span>
 									{retryable && (
 										<Button variant="outline" size="xs" data-testid="retry-failed-turn" onClick={retryFailedTurn}>
-											Retry
+											{t("chat.retry")}
 										</Button>
 									)}
 								</div>

@@ -11,6 +11,8 @@ export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" } as const;
 const CONFIRM_PHRASE = "HAPUS";
+/** The EN interface asks for DELETE; both spellings confirm the deletion. */
+const CONFIRM_PHRASES = new Set(["HAPUS", "DELETE"]);
 
 function expireHostCookie(req: Request): string {
 	const host = (req.headers.get("host") ?? "").split(":")[0]?.toLowerCase() ?? "";
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
 		return Response.json({ error: "Akun tidak aktif" }, { status: 403, headers: NO_STORE });
 	}
 	const body = (await req.json().catch(() => null)) as { confirm?: unknown } | null;
-	if (body?.confirm !== CONFIRM_PHRASE) {
+	if (typeof body?.confirm !== "string" || !CONFIRM_PHRASES.has(body.confirm)) {
 		return Response.json(
 			{ error: `Ketik ${CONFIRM_PHRASE} untuk mengonfirmasi penghapusan akun.` },
 			{ status: 400, headers: NO_STORE },

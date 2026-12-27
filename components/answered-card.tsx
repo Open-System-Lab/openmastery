@@ -14,6 +14,7 @@ import type { QuestionAnswerData } from "@/src/core";
 import { answeredOptionLetters, answerForPresentation, parseAskInput, parseQuizInput } from "@/src/core";
 import { useAppearance } from "@/components/settings/appearance";
 import { questionCardLabel, questionCardStandIn } from "@/components/question-dock";
+import { useChrome } from "@/components/i18n";
 import {
 	ANSWER_COLUMN_INSET_CSS,
 	COLUMN_GAP_CSS,
@@ -45,6 +46,7 @@ export function AnsweredCard({ answer: savedAnswer, input, toolCallId }: { answe
 	const answer = answerForPresentation(savedAnswer, input);
 	const optionLetters = answeredOptionLetters(savedAnswer, input);
 	const [whyOpen, setWhyOpen] = useDisclosure("why"); // the tucked explanation (predictions, owner 2026-10-03)
+	const { lang } = useChrome();
 
 	// ADAPT QUESTION LAYOUT on the record (owner, session-appearance-layout):
 	// an answered question gets two columns exactly when its question card
@@ -93,7 +95,7 @@ export function AnsweredCard({ answer: savedAnswer, input, toolCallId }: { answe
 		? { available: cardInner, base: geometry.base, floor: geometry.floor, key: fontKey }
 		: null;
 	const multiSelect = (answer.kind === "quiz" ? parseQuizInput(input)?.multiSelect : parseAskInput(input)?.multiSelect) ?? false;
-	const label = questionCardLabel(answer.tool, answer.kind, answer.questionType);
+	const label = questionCardLabel(answer.tool, answer.kind, answer.questionType, lang);
 	const layout = useQuestionLayout({
 		cacheId: `answered|${toolCallId ?? ""}`,
 		request,

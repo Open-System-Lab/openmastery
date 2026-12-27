@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { LegalFooter } from "@/components/legal-footer";
 import { PriceTable } from "@/components/price-table";
 import { GoogleSignInButton } from "@/components/google-signin-button";
-import { FREE_PLAN_COPY } from "@/src/core";
+import { FREE_PLAN_COPY, freePlanCopy } from "@/src/core";
+import { useChrome } from "@/components/i18n";
 
 export default function LoginPage() {
-	const [error, setError] = useState("");
+	const { lang, t } = useChrome();
+	const [errorKey, setErrorKey] = useState<"cancelled" | "failed" | null>(null);
 	const [next, setNext] = useState("");
 	useEffect(() => {
 		const params = new URLSearchParams(window.location.search);
@@ -16,7 +18,7 @@ export default function LoginPage() {
 		const googleError = params.get("google_error");
 		if (googleError) {
 			const cancelled = googleError === "cancelled" || googleError === "AccessDenied";
-			setError(cancelled ? "Masuk dengan Google dibatalkan." : "Masuk dengan Google gagal. Coba lagi.");
+			setErrorKey(cancelled ? "cancelled" : "failed");
 		}
 	}, []);
 	return (
@@ -24,15 +26,15 @@ export default function LoginPage() {
 			<div className="mx-auto grid min-h-dvh w-full max-w-6xl grid-cols-1 gap-12 p-6 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-center lg:gap-16">
 				<div className="m-auto flex w-full max-w-sm flex-col items-center">
 					<div id="masuk" className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-lg">
-						<h1 className="font-title text-2xl tracking-tight">Masuk ke OpenMastery</h1>
-						<p className="mt-1 text-sm text-muted-foreground">Masuk sebagai presenter. Peserta bergabung dengan kode ruang.</p>
-						<p className="mt-3 text-sm text-muted-foreground">{FREE_PLAN_COPY}</p>
+						<h1 className="font-title text-2xl tracking-tight">{t("login.title")}</h1>
+						<p className="mt-1 text-sm text-muted-foreground">{t("login.subtitle")}</p>
+						<p className="mt-3 text-sm text-muted-foreground">{lang === "en" ? freePlanCopy("en") : FREE_PLAN_COPY}</p>
 						<GoogleSignInButton
-							label="Masuk dengan Google"
+							label={t("login.googleLabel")}
 							next={next}
-							microcopy="Akun yang dibuat dengan Google masuk lewat tombol ini — tanpa kata sandi."
+							microcopy={t("login.googleMicro")}
 						/>
-						{error && <p className="mt-3 text-sm text-error" role="alert">{error}</p>}
+						{errorKey && <p className="mt-3 text-sm text-error" role="alert">{t(errorKey === "cancelled" ? "login.errCancelled" : "login.errFailed")}</p>}
 					</div>
 				</div>
 				<ProofPanel />
@@ -41,7 +43,7 @@ export default function LoginPage() {
 				<PriceTable />
 			</div>
 			<p className="pb-4 text-center text-xs text-muted-foreground">
-				<a href="/" className="underline underline-offset-2">Beranda</a> · <a href="/harga" className="underline underline-offset-2">Harga</a>
+				<a href="/" className="underline underline-offset-2">{t("nav.home")}</a> · <a href="/harga" className="underline underline-offset-2">{t("login.pricing")}</a>
 			</p>
 			<div className="pb-10">
 				<LegalFooter />
@@ -52,6 +54,7 @@ export default function LoginPage() {
 
 /** Right column at lg+: real-room proof (two clips from one room, WBH3H7). No links/controls → no focus-order change. */
 function ProofPanel() {
+	const { t } = useChrome();
 	return (
 		<aside className="hidden lg:flex lg:flex-col lg:items-center lg:justify-center">
 			<div className="relative w-full pb-16 pl-10">
@@ -95,7 +98,7 @@ function ProofPanel() {
 					/>
 				</div>
 			</div>
-			<p className="mt-5 w-full pl-10 text-center text-sm text-muted-foreground">Dua klip live dari satu ruang — layar presenter, HP peserta.</p>
+			<p className="mt-5 w-full pl-10 text-center text-sm text-muted-foreground">{t("login.proofCaption")}</p>
 		</aside>
 	);
 }

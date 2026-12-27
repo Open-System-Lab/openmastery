@@ -30,9 +30,9 @@ test("solo question dock: expanded header shows the collapse toggle; folded bar 
 	);
 	assert.match(expanded, /data-testid="question-dock-toggle"/);
 	assert.match(expanded, /aria-expanded="true"/);
-	assert.match(expanded, /Check/);
+	assert.match(expanded, /Cek/);
 	assert.match(expanded, /#2/);
-	assert.match(expanded, /Collapse ▴/);
+	assert.match(expanded, /Lipat ▴/);
 	assert.match(expanded, /Which planet is closest to the sun\?/);
 
 	const collapsed = renderToStaticMarkup(
@@ -50,8 +50,8 @@ test("solo question dock: expanded header shows the collapse toggle; folded bar 
 	);
 	assert.match(collapsed, /invisible h-0 overflow-hidden/, "the full form stays hidden while folded");
 	assert.match(collapsed, /data-testid="question-dock-bar"/);
-	assert.match(collapsed, /Check/);
+	assert.match(collapsed, /Cek/);
 	assert.match(collapsed, /Which planet is closest to the sun\?/);
 	assert.match(collapsed, /data-testid="question-dock-counter"[^>]*>#2</);
-	assert.match(collapsed, /Answer/);
+	assert.match(collapsed, /Jawab/);
 });

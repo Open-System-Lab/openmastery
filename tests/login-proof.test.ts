@@ -17,7 +17,7 @@ describe("login proof panel assets", () => {
 		// caption outside the aria-hidden wrappers; both media boxes aria-hidden
 		const hidden = page.match(/aria-hidden="true"/g) ?? [];
 		assert.equal(hidden.length, 2);
-		assert.ok(page.indexOf("Dua klip live dari satu ruang") > page.indexOf('aria-hidden="true"'));
+		assert.ok(page.indexOf('t("login.proofCaption")') > page.indexOf('aria-hidden="true"'));
 		assert.match(page, /motion-reduce:hidden/);
 		assert.match(page, /motion-reduce:block/);
 	});

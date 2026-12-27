@@ -11,7 +11,8 @@ import UpdateBanner from "@/components/update-banner";
 import PwaRegister from "@/components/pwa-register";
 import { PluginsProvider } from "@/components/plugins";
 import { headers } from "next/headers";
-import { readThemeBoot, hostIdFromCookieHeader } from "@/src/server";
+import { readThemeBoot, hostIdFromCookieHeader, requestLangFromCookieHeader } from "@/src/server";
+import { LangProvider } from "@/components/i18n";
 
 // Chrome = JetBrains Mono, teaching prose = Source Sans 3, titles = CMU
 // Serif (the bundled lh-cmu @font-face in globals.css — no CDN).
@@ -48,11 +49,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 	// record and the theme files are per-machine disk state — without it a
 	// prerendered route (settings) would bake the BUILD machine's record.
 	await connection();
-	const hostId = hostIdFromCookieHeader((await headers()).get("cookie"));
+	const cookieHeader = (await headers()).get("cookie");
+	const hostId = hostIdFromCookieHeader(cookieHeader);
+	const lang = requestLangFromCookieHeader(cookieHeader);
 	const { appearance, theme, vars } = readThemeBoot(hostId);
 	return (
 		<html
-			lang="en"
+			lang={lang}
 			className={`${theme.mode} ${ui.variable} ${prose.variable}`}
 			style={vars as React.CSSProperties}
 			suppressHydrationWarning
@@ -60,6 +63,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 			<body className="min-h-dvh antialiased">
 			{/* The notification channel rides OUTSIDE everything: sidebar, dock,
 				 and pages all subscribe as the polls retire (push S3, 2026-10-02). */}
+			<LangProvider initialLang={lang}>
 			<ServerEventsProvider>
 				<PluginsProvider>
 					<AppearanceProvider initialAppearance={appearance} initialTheme={theme}>
@@ -71,6 +75,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 					</AppearanceProvider>
 				</PluginsProvider>
 			</ServerEventsProvider>
+			</LangProvider>
 			{/* Auto-update banner (Wave C): fixed card, Electron-only pushes. */}
 			<UpdateBanner />
 			{/* Registers /sw.js in browsers only (Electron skips it) — Chrome

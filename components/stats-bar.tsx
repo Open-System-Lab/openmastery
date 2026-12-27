@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CLAUDE_CODE_PROVIDER, CREDIT_ZERO_COPY, DICTATION_COPY, blockedScopeLabel, creditAmountLabel, creditBalanceView, creditLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnCredit, type TurnQuota, type TurnUsage } from "@/src/core";
+import { CLAUDE_CODE_PROVIDER, DICTATION_COPY, blockedScopeLabel, creditAmountLabel, creditBalanceView, creditLabel, creditZeroCopy, resetLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnCredit, type TurnQuota, type TurnUsage } from "@/src/core";
 import { formatTokens, prettyModel } from "@/components/usage-format";
 import { ModelControl, catalogLimits, useModelCatalog } from "@/components/model-picker";
 import { usePopoverDismiss } from "@/components/popover-dismiss";
@@ -11,6 +11,7 @@ import { useInteractionLayers } from "@/components/interaction-layers";
 import { useIsAdmin } from "@/components/admin-context";
 import { useSettingsDialog } from "@/components/settings/settings-dialog";
 import { BuyCreditCta } from "@/components/settings/profil-section";
+import { useChrome } from "@/components/i18n";
 
 export function formatContextMeasurement(tokens: number | null, limit: number | null): string {
 	const numerator = tokens === null ? "?" : formatTokens(tokens);
@@ -89,10 +90,11 @@ export function StatsBar({
 	leadingSlot?: ReactNode;
 }) {
 	const [open, setOpen] = useState(false);
+	const { lang, t, tf } = useChrome();
 	const isAdmin = useIsAdmin();
 	const settings = useSettingsDialog();
 	const balance = usage ? creditBalanceView(usage, credit ?? usage.credit) : null;
-	const blockedLabel = usage ? blockedScopeLabel(usage) : null;
+	const blockedLabel = usage ? blockedScopeLabel(usage, lang) : null;
 	// In a session with usage, the meter renders /api/limits as-is (server
 	// truth); the turns fold only stands in when no usage payload exists.
 	const creditsLabel = turns.length > 0 ? creditLabel(sessionCredits(turns)) : "—";
@@ -168,51 +170,51 @@ export function StatsBar({
 						className="lh-stats-detail mb-1.5 rounded-xl border bg-card p-3 text-xs text-muted-foreground shadow-xl"
 					>
 						<div className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-							Session stats
+							{t("stats.sessionStats")}
 						</div>
 						<div className="flex flex-col gap-1 text-muted-foreground">
 							<div className="flex justify-between gap-2">
-								<span>Context (last call)</span>
+								<span>{t("stats.contextLastCall")}</span>
 								<span className="tabular-nums text-card-foreground">
 									{contextLabel}
 								</span>
 							</div>
 							{selectedModel?.startsWith(`${CLAUDE_CODE_PROVIDER}:`) && (
-								<p>Window reported by Claude Code; may be lower for auto-compaction.</p>
+								<p>{t("stats.claudeNote")}</p>
 							)}
 							<div className="flex justify-between gap-2">
-								<span>Kredit sesi ini</span>
+								<span>{t("stats.creditThisSession")}</span>
 								<span data-testid="stats-credits" className="tabular-nums text-card-foreground">{sessionCreditsLabel}</span>
 							</div>
 							{usage && balance && (
 								balance.zero ? (
 									<div data-testid="stats-credit-zero" className="flex flex-col items-start gap-1 py-0.5">
-										<span>{CREDIT_ZERO_COPY}</span>
+										<span>{creditZeroCopy(lang)}</span>
 										<BuyCreditCta checkoutReady={checkoutReady} />
 									</div>
 								) : (
 									<>
 										<div className="flex justify-between gap-2">
-											<span>Kredit prabayar</span>
+											<span>{t("stats.prepaidCredit")}</span>
 											<button
 												type="button"
 												data-testid="stats-remaining"
 												onClick={() => settings.open("profil")}
 												className="tabular-nums text-card-foreground underline underline-offset-2 hover:text-foreground"
 											>
-												{creditAmountLabel(balance.prepaid)}
+												{creditAmountLabel(balance.prepaid, lang)}
 											</button>
 										</div>
 										{balance.weeklyLimit !== null && balance.weeklyLeft !== null && (
 											<div data-testid="stats-free-weekly" className="flex justify-between gap-2">
-												<span>Kuota gratis pekan ini</span>
-												<span className="tabular-nums">{balance.weeklyLeft}/{balance.weeklyLimit} sisa · reset {balance.resetLabel}</span>
+												<span>{t("stats.weeklyFree")}</span>
+												<span className="tabular-nums">{tf("stats.leftReset", { left: balance.weeklyLeft, limit: balance.weeklyLimit, reset: resetLabel(lang) })}</span>
 											</div>
 										)}
 										{balance.sessionLimit !== null && balance.sessionLeft !== null && (
 											<div data-testid="stats-free-session" className="flex justify-between gap-2">
-												<span>Kuota gratis sesi ini</span>
-												<span className="tabular-nums">{balance.sessionLeft}/{balance.sessionLimit} sisa</span>
+												<span>{t("stats.sessionFree")}</span>
+												<span className="tabular-nums">{tf("stats.left", { left: balance.sessionLeft, limit: balance.sessionLimit })}</span>
 											</div>
 										)}
 										{blockedLabel && (
@@ -223,20 +225,20 @@ export function StatsBar({
 							)}
 							{cacheHitRate !== null && (
 								<div data-testid="stats-cache-hit-rate" className="flex justify-between gap-2">
-									<span>Cache hit rate</span>
+									<span>{t("stats.cacheHitRate")}</span>
 									<span className="tabular-nums text-card-foreground">{(cacheHitRate * 100).toFixed(1)}%</span>
 								</div>
 							)}
 							<div data-testid="stats-dictation-rate" className="flex justify-between gap-2">
-								<span>Dictation</span>
+								<span>{t("stats.dictation")}</span>
 								<span className="tabular-nums text-card-foreground">{DICTATION_COPY.cost}</span>
 							</div>
-							{providers.includes("ChatGPT") && <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer" className="underline underline-offset-2">Manage ChatGPT usage</a>}
+							{providers.includes("ChatGPT") && <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer" className="underline underline-offset-2">{t("stats.manageChatgpt")}</a>}
 						</div>
 						{turns.length > 0 && (
 							<>
 								<div className="mb-1 mt-2.5 border-t pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-									Turns
+									{t("stats.turns")}
 								</div>
 								<ul className="flex max-h-56 flex-col gap-1 overflow-y-auto">
 									{turns.map((turn, i) => (
@@ -245,7 +247,7 @@ export function StatsBar({
 												#{i + 1} · {prettyModel(turn.model, true)}
 											</span>
 											<span className="flex shrink-0 items-center gap-2 tabular-nums text-card-foreground">
-												<span className="text-muted-foreground">{turn.steps.length} steps</span>
+												<span className="text-muted-foreground">{tf("stats.steps", { n: turn.steps.length })}</span>
 												<span data-testid="stats-turn-credits">{creditLabel(turnCredits(turn.model))}</span>
 											</span>
 										</li>

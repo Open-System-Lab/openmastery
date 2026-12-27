@@ -9,6 +9,7 @@ export * from "./events-stream.ts";
 export * from "./chats.ts";
 export * from "./rooms.ts";
 export * from "./host-settings.ts";
+export * from "./lang.ts";
 export * from "./host-access.ts";
 export * from "./graph.ts";
 export * from "./source-organization.ts";

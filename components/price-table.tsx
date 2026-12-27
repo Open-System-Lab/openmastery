@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PLANS, PRICE_TABLE_COPY, type PlanDef } from "@/src/core";
+import { DEFAULT_LANG, PLANS, PRICE_TABLE_COPY, priceTableCopy, planDisplayName, planDisplayTagline, t as tr, type Lang, type PlanDef } from "@/src/core";
+import { useChrome } from "@/components/i18n";
 
 interface PricePayload {
 	checkoutReady?: boolean;
@@ -10,7 +11,7 @@ interface PricePayload {
 }
 
 /** POST /api/billing/checkout { pack } → redirect to the DOKU QRIS checkout page. */
-export async function beginCheckout(pack: string): Promise<void> {
+export async function beginCheckout(pack: string, lang: Lang = DEFAULT_LANG): Promise<void> {
 	const res = await fetch("/api/billing/checkout", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
@@ -21,14 +22,16 @@ export async function beginCheckout(pack: string): Promise<void> {
 		return;
 	}
 	const body = (await res.json().catch(() => ({}))) as { url?: unknown; error?: unknown };
-	if (!res.ok || typeof body.url !== "string") throw new Error(typeof body.error === "string" ? body.error : "Checkout gagal");
+	if (!res.ok || typeof body.url !== "string") throw new Error(typeof body.error === "string" ? body.error : tr(lang, "billing.checkoutFailed"));
 	window.location.href = body.url;
 }
 
-export function CheckoutButton({ plan, label = "Isi kredit", className }: { plan: PlanDef; label?: string; className?: string }) {
+export function CheckoutButton({ plan, label, className }: { plan: PlanDef; label?: string; className?: string }) {
+	const { lang, t } = useChrome();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	if (!plan.selfServe) return null;
+	const shownLabel = label ?? t("billing.cta");
 	return (
 		<span className="inline-flex flex-col items-start gap-1">
 			<button
@@ -37,13 +40,13 @@ export function CheckoutButton({ plan, label = "Isi kredit", className }: { plan
 				onClick={() => {
 					setBusy(true);
 					setError("");
-					void beginCheckout(plan.id).catch((err: unknown) => {
-						setError(err instanceof Error ? err.message : "Checkout gagal");
+					void beginCheckout(plan.id, lang).catch((err: unknown) => {
+						setError(err instanceof Error ? err.message : t("billing.checkoutFailed"));
 					}).finally(() => setBusy(false));
 				}}
 				className={className ?? "min-h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50"}
 			>
-				{busy ? "Membuka halaman pembayaran…" : label}
+				{busy ? t("billing.openingCheckout") : shownLabel}
 			</button>
 			{error && <span className="text-xs text-error" role="alert">{error}</span>}
 		</span>
@@ -56,6 +59,7 @@ export function CheckoutButton({ plan, label = "Isi kredit", className }: { plan
  * checkoutReady from /api/limits — disabled + "Checkout belum aktif" until
  * DOKU checkout is configured. */
 export function PriceTable() {
+	const { lang, t } = useChrome();
 	const [data, setData] = useState<PricePayload | null>(null);
 	useEffect(() => {
 		fetch("/api/limits", { cache: "no-store" })
@@ -64,7 +68,7 @@ export function PriceTable() {
 			.catch(() => {});
 	}, []);
 	const plans = data?.plans ?? PLANS;
-	const copy = data?.priceCopy ?? PRICE_TABLE_COPY;
+	const copy = lang === "en" ? priceTableCopy("en") : (data?.priceCopy ?? PRICE_TABLE_COPY);
 	const checkoutReady = data?.checkoutReady === true;
 	return (
 		<section id="harga" className="w-full max-w-md rounded-xl border border-border bg-card p-6 shadow-lg" aria-label={copy.title}>
@@ -74,16 +78,16 @@ export function PriceTable() {
 				<thead>
 					<tr className="text-xs text-muted-foreground">
 						<th className="text-left font-normal" />
-						<th className="text-right font-normal">Harga</th>
-						<th className="pl-3 text-right font-normal">Kredit AI</th>
+						<th className="text-right font-normal">{t("billing.tablePrice")}</th>
+						<th className="pl-3 text-right font-normal">{t("billing.tableCredits")}</th>
 					</tr>
 				</thead>
 				<tbody>
 					{plans.map((plan) => (
 						<tr key={plan.id} className="border-t border-border">
-							<td className="py-2 text-sm font-medium text-foreground">{plan.name}</td>
+							<td className="py-2 text-sm font-medium text-foreground">{planDisplayName(plan, lang)}</td>
 							<td className="py-2 text-right text-sm tabular-nums text-muted-foreground">{plan.priceLabel}</td>
-							<td className="py-2 pl-3 text-right text-xs text-muted-foreground">{plan.turns === null ? plan.tagline : `${plan.turns} kredit`}</td>
+							<td className="py-2 pl-3 text-right text-xs text-muted-foreground">{planDisplayTagline(plan, lang)}</td>
 						</tr>
 					))}
 				</tbody>
@@ -93,12 +97,12 @@ export function PriceTable() {
 					.filter((plan) => plan.selfServe)
 					.map((plan) => (
 						<div key={plan.id} className="flex items-center justify-between gap-2">
-							<span className="text-xs text-muted-foreground">{plan.name} · {plan.priceLabel}</span>
+							<span className="text-xs text-muted-foreground">{planDisplayName(plan, lang)} · {plan.priceLabel}</span>
 							{checkoutReady ? (
 								<CheckoutButton plan={plan} label={copy.cta} className="min-h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50" />
 							) : (
 								<button type="button" disabled className="min-h-9 cursor-not-allowed rounded-md border border-border px-3 text-sm text-muted-foreground opacity-70">
-									Checkout belum aktif
+									{t("billing.checkoutPending")}
 								</button>
 							)}
 						</div>

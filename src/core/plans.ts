@@ -7,6 +7,7 @@
  * Copy: t_f27847c4/paket-copy-v2-nosekolah.md (canonical, no Sekolah tier).
  */
 import { TURN_LIMITS } from "./turn-limits.ts";
+import { DEFAULT_LANG, type Lang } from "./i18n.ts";
 
 export type PlanId = "free" | "paket1" | "paket2" | "paket3";
 export type PackId = Exclude<PlanId, "free">;
@@ -61,6 +62,36 @@ export const PRICE_TABLE_COPY = {
 		"1 kredit = 1 balasan AI, termasuk balasan otomatis. Dictation tidak termasuk kuota gratis: 1 menit = 2 kredit. Bayar sekali lewat QRIS, tidak diperpanjang otomatis. Kuota gratis mingguan (teks) dipakai lebih dulu; kredit dipakai saat kuota gratis habis atau untuk Dictation.",
 	cta: "Isi kredit",
 } as const;
+
+export const PRICE_TABLE_COPY_EN = {
+	title: "Plans",
+	note: "One-time payment. Credits never expire.",
+	perTurn: "Bigger packs cost less per credit: Rp 190 → Rp 163 → Rp 141.",
+	footnote:
+		"1 credit = 1 AI reply, including automatic replies. Dictation is not covered by the free quota: 1 minute = 2 credits. Pay once via QRIS, no auto-renewal. The free weekly quota (text) is used first; credits are used once the free quota runs out or for Dictation.",
+	cta: "Buy credits",
+} as const;
+
+/** Localized price-table copy; Indonesian keeps the canonical marketing text. */
+export function priceTableCopy(lang: Lang = DEFAULT_LANG): { title: string; note: string; perTurn: string; footnote: string; cta: string } {
+	return lang === "en" ? PRICE_TABLE_COPY_EN : PRICE_TABLE_COPY;
+}
+
+/** Display name for a pack in the chosen UI language (data ids/prices unchanged). */
+export function planDisplayName(plan: PlanDef, lang: Lang = DEFAULT_LANG): string {
+	if (lang !== "en") return plan.name;
+	if (plan.id === "free") return "Free";
+	return plan.name.replace(/^Paket /, "") + "-credit pack";
+}
+
+/** Display tagline: "N kredit" / "N credits" for paid packs, free tier rule line. */
+export function planDisplayTagline(plan: PlanDef, lang: Lang = DEFAULT_LANG): string {
+	if (lang !== "en") return plan.tagline;
+	if (plan.turns === null) {
+		return `${TURN_LIMITS.weekly} credits/week · max ${TURN_LIMITS.perSession} per session`;
+	}
+	return `${plan.turns} ${plan.turns === 1 ? "credit" : "credits"}`;
+}
 
 export function publicPlans(): readonly PlanDef[] {
 	return PLANS;

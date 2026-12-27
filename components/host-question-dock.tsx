@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { cn } from "@/lib/utils";
+import { useChrome } from "@/components/i18n";
 
 interface HostQuestionState {
 	code: string;
@@ -40,6 +41,7 @@ interface HostQuestionState {
 }
 
 export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: string }) {
+	const { t, tf } = useChrome();
 	// loading → first fetch; ok → state present (possibly question:null);
 	// auth/ended/stale/error are terminal or full-card failures.
 	type DockStatus = "loading" | "ok" | "error" | "auth" | "ended" | "stale";
@@ -88,12 +90,12 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 				// Room row is gone: closed or swept. Terminal — stop polling.
 				setStatus("ended");
 			} else {
-				fail(res.status, "Couldn't load question");
+				fail(res.status, t("dock.loadFailed"));
 			}
 		} catch {
-			fail(null, "Couldn't load question");
+			fail(null, t("dock.loadFailed"));
 		}
-	}, [chatId]);
+	}, [chatId, t]);
 
 	useEffect(() => {
 		void fetchState();
@@ -124,7 +126,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 	}, [q?.id]);
 
 	const total = state?.guests.length ?? 0;
-	const label = q ? (q.tool === "probe" ? "Probe" : q.tool === "recall" ? "Recall" : q.kind === "quiz" ? "Check" : q.kind === "explain" ? "Explain" : "Question") : tool;
+	const label = q ? (q.tool === "probe" ? t("dock.kindProbe") : q.tool === "recall" ? t("dock.kindRecall") : q.kind === "quiz" ? t("dock.kindCheck") : q.kind === "explain" ? t("dock.kindExplain") : t("dock.kindQuestion")) : tool;
 	const distByLetter = new Map((state?.distribution ?? []).map((d) => [d.letter, d]));
 	const correctSet = new Set(q?.correctLetters ?? []);
 	const summary = q
@@ -147,7 +149,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 			if (res.ok) setState(await res.json() as HostQuestionState);
 			else {
 				const body = await res.json().catch(() => ({})) as { error?: string };
-				setError(body.error || "Could not reveal");
+				setError(body.error || t("dock.revealFailed"));
 			}
 		} finally {
 			setBusy(false);
@@ -167,7 +169,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 			if (res.ok) setState(await res.json() as HostQuestionState);
 			else {
 				const body = await res.json().catch(() => ({})) as { error?: string };
-				setError(body.error || "Could not skip");
+				setError(body.error || t("dock.skipFailed"));
 			}
 		} finally {
 			setBusy(false);
@@ -178,15 +180,15 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 		<div data-testid="host-question-dock" data-readonly="1" data-collapsed={collapsed ? "1" : "0"} className="px-4 py-2">
 			{status === "auth" ? (
 				<p role="alert" data-testid="host-question-auth" className="text-xs text-muted-foreground">
-					Sesi login berakhir — masuk ulang untuk melanjutkan.{" "}
-					<a href="/login" className="font-medium text-foreground underline">Masuk ulang</a>
+					{t("dock.authEnded")}{" "}
+					<a href="/login" className="font-medium text-foreground underline">{t("dock.signInAgain")}</a>
 				</p>
 			) : status === "ended" ? (
-				<p data-testid="host-question-ended" className="text-xs text-muted-foreground">Sesi kelas berakhir.</p>
+				<p data-testid="host-question-ended" className="text-xs text-muted-foreground">{t("dock.roomEnded")}</p>
 			) : status === "stale" ? (
 				<p role="alert" data-testid="host-question-stale" className="text-xs text-muted-foreground">
-					Perlu pembaruan halaman — muat ulang.{" "}
-					<button type="button" onClick={() => window.location.reload()} className="min-h-7 rounded-md border border-border px-2 text-xs font-medium text-foreground hover:bg-accent">Muat ulang</button>
+					{t("dock.stale")}{" "}
+					<button type="button" onClick={() => window.location.reload()} className="min-h-7 rounded-md border border-border px-2 text-xs font-medium text-foreground hover:bg-accent">{t("dock.reload")}</button>
 				</p>
 			) : status === "error" ? (
 				<p role="alert" data-testid="host-question-error" className="text-xs text-destructive">{loadError}</p>
@@ -208,11 +210,11 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 								</span>
 							)}
 							<span data-testid="host-question-counter" className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">{state?.answeredCount ?? 0}/{total}</span>
-							<span className="shrink-0 text-xs font-medium text-muted-foreground">{collapsed ? "Expand ▾" : "Collapse ▴"}</span>
+							<span className="shrink-0 text-xs font-medium text-muted-foreground">{collapsed ? t("dock.expand") : t("dock.collapse")}</span>
 						</button>
 						<div className="ml-auto flex shrink-0 items-center gap-1.5" data-testid="host-question-controls">
 							{q.resolved ? (
-								<span data-testid="host-question-resolved" className="text-[11px] font-medium text-success">Resolved ✓ — continuing…</span>
+								<span data-testid="host-question-resolved" className="text-[11px] font-medium text-success">{t("dock.resolved")}</span>
 							) : (
 								<>
 									<button
@@ -222,7 +224,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 										onClick={() => void reveal()}
 										className="min-h-7 rounded-md bg-primary px-2 text-xs font-medium text-primary-foreground disabled:opacity-50"
 									>
-										{busy ? "Working…" : q.revealed ? "Revealed" : state?.answeredCount ? "Reveal & continue" : "Force reveal"}
+										{busy ? t("dock.working") : q.revealed ? t("dock.revealed") : state?.answeredCount ? t("dock.revealContinue") : t("dock.forceReveal")}
 									</button>
 									<button
 										type="button"
@@ -231,7 +233,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 										onClick={() => void skip()}
 										className="min-h-7 rounded-md border border-border px-2 text-xs font-medium hover:bg-accent disabled:opacity-50"
 									>
-										Skip
+										{t("dock.skip")}
 									</button>
 								</>
 							)}
@@ -251,7 +253,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 											<div key={opt.letter} data-letter={opt.letter} data-count={d?.count ?? 0} className={cn("flex flex-col gap-1 rounded-lg border px-3 py-2 text-sm", isRight ? "border-success" : "border-border")}>
 												<div className="flex items-start gap-3">
 													<span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-semibold">{opt.letter}</span>
-													<span className="min-w-0 flex-1"><MessageResponse>{opt.label}</MessageResponse>{isRight && <span className="mt-1 block text-xs font-medium text-success">✓ correct</span>}</span>
+													<span className="min-w-0 flex-1"><MessageResponse>{opt.label}</MessageResponse>{isRight && <span className="mt-1 block text-xs font-medium text-success">{t("dock.correct")}</span>}</span>
 													<span className="shrink-0 font-mono text-sm tabular-nums" data-testid={`host-count-${opt.letter}`}>{d?.count ?? 0}</span>
 												</div>
 												<div className="h-1.5 overflow-hidden rounded-full bg-background">
@@ -264,38 +266,38 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 								</div>
 							)}
 							<div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-								<span>mean confidence {state?.meanConfidence === null || state?.meanConfidence === undefined ? "—" : `${state.meanConfidence}%`}</span>
-							{refreshFailed && <span data-testid="host-refresh-failed" className="text-muted-foreground/80">· penyegaran gagal</span>}
-								<span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide">host view · read-only</span>
-							</div>
-							{q.revealed && q.explanation && (
+								<span>{tf("dock.meanConfidence", { v: state?.meanConfidence === null || state?.meanConfidence === undefined ? "—" : `${state.meanConfidence}%` })}</span>
+								{refreshFailed && <span data-testid="host-refresh-failed" className="text-muted-foreground/80">· {t("dock.refreshFailed")}</span>}
+								<span className="rounded-full border border-border px-2 py-0.5 text-[10px] uppercase tracking-wide">{t("dock.hostViewReadonly")}</span>
+								</div>
+								{q.revealed && q.explanation && (
 								<div data-testid="host-question-explanation" className="mt-3 rounded-lg border border-border bg-background p-3 text-sm">
-									<div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">Explanation · shown to guests</div>
+									<div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{t("dock.explanationShown")}</div>
 									<MessageResponse>{q.explanation}</MessageResponse>
 								</div>
-							)}
-							{q.revealed && state?.reaction && (
+								)}
+								{q.revealed && state?.reaction && (
 								<div data-testid="host-question-reaction" className="mt-3 rounded-lg border border-border bg-background p-2.5 text-xs leading-relaxed">
-									<div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">AI reaction</div>
+									<div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">{t("dock.aiReaction")}</div>
 									<MessageResponse>{state.reaction}</MessageResponse>
 								</div>
-							)}
-							<div className="mt-2 text-[11px] text-muted-foreground">
+								)}
+								<div className="mt-2 text-[11px] text-muted-foreground">
 								{state?.answeredCount
-									? "Guests answered — Reveal & continue sends the room answer to the session and shows the explanation to guests."
-									: "No guest answers yet — the question waits. Force reveal shows the explanation and advances as skipped; Skip advances without revealing."}
-							</div>
-							{error && <p className="mt-2 text-xs text-error" role="alert">{error}</p>}
-						</>
-					)}
-				</>
-			) : status === "loading" ? (
-				<p className="text-xs text-muted-foreground">Loading question…</p>
-			) : (
-				<p data-testid="host-question-empty" className="text-xs text-muted-foreground">
-					No pending question{refreshFailed && <span data-testid="host-refresh-failed"> · penyegaran gagal</span>}
-				</p>
-			)}
+									? t("dock.guestsAnsweredHint")
+									: t("dock.noAnswersHint")}
+								</div>
+								{error && <p className="mt-2 text-xs text-error" role="alert">{error}</p>}
+								</>
+								)}
+								</>
+								) : status === "loading" ? (
+								<p className="text-xs text-muted-foreground">{t("dock.loadingQuestion")}</p>
+								) : (
+								<p data-testid="host-question-empty" className="text-xs text-muted-foreground">
+								{t("dock.noQuestion")}{refreshFailed && <span data-testid="host-refresh-failed"> · {t("dock.refreshFailed")}</span>}
+								</p>
+								)}
 		</div>
 	);
 }

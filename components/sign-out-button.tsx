@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOutIcon } from "lucide-react";
+import { useChrome } from "@/components/i18n";
 
 /**
  * Sign-out control (owner, 25 Dec): lives in Settings → Profil — the
@@ -10,12 +11,13 @@ import { LogOutIcon } from "lucide-react";
  * cache survives.
  */
 export function SignOutButton() {
+	const { t } = useChrome();
 	return (
 		<button
 			type="button"
 			data-testid="logout"
-			aria-label="Keluar"
-			title="Keluar"
+			aria-label={t("profil.signOut")}
+			title={t("profil.signOut")}
 			onClick={async () => {
 				await fetch("/api/auth/logout", { method: "POST", cache: "no-store" }).catch(() => {});
 				window.location.assign("/login");
@@ -23,7 +25,7 @@ export function SignOutButton() {
 			className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-card/90 px-2.5 text-xs font-medium text-foreground shadow-sm transition-colors hover:bg-accent"
 		>
 			<LogOutIcon className="size-3.5" aria-hidden="true" />
-			Keluar
+			{t("profil.signOut")}
 		</button>
 	);
 }

@@ -55,7 +55,7 @@ describe("SessionRow", () => {
 		assert.doesNotMatch(html, /transition-colors|duration-\d/);
 		assert.doesNotMatch(html, /Waiting for input|2026-01-02|session-dot/);
 		assert.match(html, /braille-spinner/);
-		assert.match(html, /aria-label="Practice session"/);
+		assert.match(html, /aria-label="Sesi latihan"/);
 	});
 
 	it("idle session: NO indicator — absence is the state", () => {
@@ -158,7 +158,7 @@ describe("SessionRow practice badge (practice sessions, 2026-10-04)", () => {
 		const html = render(item({ kind: "practice", busy: true }));
 		assert.match(html, /Working…/);
 		assert.doesNotMatch(html, /Practicing…/);
-		assert.match(html, /aria-label="Practice session"/);
+		assert.match(html, /aria-label="Sesi latihan"/);
 	});
 
 	it("a teaching row carries neither", () => {

@@ -55,11 +55,11 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 		const collapsedSummary = summary().textContent;
 		assert.equal(collapsedSummary, "42k·1 kredit");
 		assert.equal(cacheRow(), null);
-		assert(!host.textContent?.includes("Cache hit rate"), "no new chip in the collapsed bar");
+		assert(!host.textContent?.includes("Tingkat cache hit"), "no new chip in the collapsed bar");
 
 		await act(async () => summary().click());
 		const detail = statsDetail()!;
-		assert.equal(cacheRow()?.textContent, "Cache hit rate90.0%");
+		assert.equal(cacheRow()?.textContent, "Tingkat cache hit90.0%");
 		assert.equal(detail.querySelector('[data-testid="stats-dictation-rate"]')?.textContent, "Dictation1 menit = 2 kredit", "dictation rate lives in the stats card");
 		assert(!detail.textContent?.includes("Unpriced turns"));
 		assert(!detail.textContent?.includes("Total cost"));
@@ -68,7 +68,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 		await act(async () => cacheRow()!.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true })));
 		assert.equal(statsDetail(), detail, "pointerdown inside the portaled panel stays open");
 		const labels = [...detail.querySelectorAll(".flex.justify-between > span:first-child")].map((el) => el.textContent);
-		assert.deepEqual(labels.slice(0, 3), ["Context (last call)", "Kredit sesi ini", "Cache hit rate"]);
+		assert.deepEqual(labels.slice(0, 3), ["Konteks (panggilan terakhir)", "Kredit sesi ini", "Tingkat cache hit"]);
 		assert.equal(summary().textContent, collapsedSummary);
 
 		// A view may open asynchronously with no outside pointerdown. It must
@@ -86,7 +86,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 		assert(!detail.hasAttribute("aria-hidden"));
 
 		await act(async () => render([turn(900), { ...turn(0), id: "second", messageId: "second" }]));
-		assert.equal(cacheRow()?.textContent, "Cache hit rate81.8%", "session totals, not the last request or mean percentages");
+		assert.equal(cacheRow()?.textContent, "Tingkat cache hit81.8%", "session totals, not the last request or mean percentages");
 		assert.equal(summary().textContent, "42k·2 kredit", "each reply bills one credit");
 
 		for (const turns of [[], [turn(undefined, undefined)], [turn(0)], [turn(0, 900)]]) {
@@ -94,7 +94,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 			assert.equal(cacheRow(), null, "unknown, empty, all-zero and write-only records stay hidden even while expanded");
 		}
 		await act(async () => render([turn(900)]));
-		assert.equal(cacheRow()?.textContent, "Cache hit rate90.0%");
+		assert.equal(cacheRow()?.textContent, "Tingkat cache hit90.0%");
 		await act(async () => summary().click());
 		assert.equal(statsDetail(), null);
 		assert.equal(cacheRow(), null);

@@ -13,6 +13,8 @@ import { MalformedQuestion } from "@/components/malformed-question";
 import { ToolContentResponse } from "@/components/ai-elements/message";
 import { QuestionPreview } from "@/components/question-preview";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LANG, t, type Lang } from "@/src/core";
+import { useChrome } from "@/components/i18n";
 import {
 	buildAnswer,
 	toClientQuestion,
@@ -84,12 +86,12 @@ const QC_CONFIDENCE_TRACK = "relative h-4 min-w-0 flex-1";
 const QC_CONFIDENCE_VALUE = "w-[4ch] shrink-0 text-center font-mono text-sm tabular-nums";
 
 /** The question card's label: the tool's own name for probe-phase calls. */
-export function questionCardLabel(tool: string | undefined, kind: string, questionType: string | undefined): string {
-	if (tool === "probe") return "Probe";
-	if (tool === "recall") return "Recall";
-	if (kind === "quiz") return questionType === "predict" ? "Prediction" : "Check";
-	if (kind === "explain") return "Explain";
-	return "Question";
+export function questionCardLabel(tool: string | undefined, kind: string, questionType: string | undefined, lang: Lang = DEFAULT_LANG): string {
+	if (tool === "probe") return t(lang, "dock.kindProbe");
+	if (tool === "recall") return t(lang, "dock.kindRecall");
+	if (kind === "quiz") return questionType === "predict" ? t(lang, "dock.kindPrediction") : t(lang, "dock.kindCheck");
+	if (kind === "explain") return t(lang, "dock.kindExplain");
+	return t(lang, "dock.kindQuestion");
 }
 
 /** What an answered card knows of the question it answered. Rendered
@@ -257,10 +259,11 @@ export function QuestionDock({
 	// ("recall") is explain-shaped. Old records keep the teach names.
 	const canonical =
 		toolName === "probe" ? "quiz" : toolName === "recall" ? "explain" : toolName;
+	const { t } = useChrome();
 	// The chip's display name carries the tool's OWN name (owner
 	// 2026-10-09): probe-phase questions label Probe/Recall in the
 	// composer; teach tools keep the standing labels.
-	const toolLabel = toolName === "probe" ? "Probe" : toolName === "recall" ? "Recall" : undefined;
+	const toolLabel = toolName === "probe" ? t("dock.kindProbe") : toolName === "recall" ? t("dock.kindRecall") : undefined;
 	// Parse, don't cast (src/core/tool-parts.ts): the model authored this
 	// input, and only the schema the tool declared vouches for its shape.
 	// The dock mounts on input-available parts (already validated at the
@@ -288,7 +291,7 @@ export function QuestionDock({
 					label={
 						(canonical === "quiz" || canonical === "explain") &&
 						normalizeQuizType((parsed as { type?: unknown }).type) === "predict"
-							? "Prediction"
+							? t("dock.kindPrediction")
 							: undefined
 					}
 				/>
@@ -351,6 +354,7 @@ export function QuestionDockBar({
 	/** Session question counter, shown beside the one-line summary. */
 	counter?: string;
 }) {
+	const { t } = useChrome();
 	if (variant === "reveal") {
 		return (
 			<button
@@ -363,14 +367,14 @@ export function QuestionDockBar({
 					<PlayIcon className="size-3.5" />
 				</span>
 				<span className="min-w-0 flex-1">
-					<span className="block text-sm font-medium">Check your understanding</span>
-					<span className="block text-xs text-muted-foreground">
-						<QuestionPreview>{question}</QuestionPreview>
-					</span>
-				</span>
-				<span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
-					Open <ChevronRightIcon className="size-3.5" />
-				</span>
+					<span className="block text-sm font-medium">{t("dock.checkUnderstanding")}</span>
+							<span className="block text-xs text-muted-foreground">
+								<QuestionPreview>{question}</QuestionPreview>
+							</span>
+						</span>
+						<span className="flex shrink-0 items-center gap-1 text-xs font-medium text-primary">
+							{t("dock.open")} <ChevronRightIcon className="size-3.5" />
+						</span>
 			</button>
 		);
 	}
@@ -383,8 +387,8 @@ export function QuestionDockBar({
 		>
 			<span className="shrink-0 text-xs font-medium uppercase tracking-wide text-muted-foreground">
 				{label ??
-							toolLabel ??
-							(toolName === "quiz" ? "Check" : toolName === "explain" ? "Explain" : "Question")}
+						toolLabel ??
+						(toolName === "quiz" ? t("dock.kindCheck") : toolName === "explain" ? t("dock.kindExplain") : t("dock.kindQuestion"))}
 			</span>
 			<span className="min-w-0 flex-1 text-muted-foreground">
 				<QuestionPreview>{question}</QuestionPreview>
@@ -395,7 +399,7 @@ export function QuestionDockBar({
 				</span>
 			)}
 			<span className="flex shrink-0 items-center gap-1 text-xs font-medium">
-				Answer <ArrowDownIcon className="size-3.5" />
+				{t("dock.answer")} <ArrowDownIcon className="size-3.5" />
 			</span>
 		</button>
 	);
@@ -425,6 +429,7 @@ function QuestionDockForm({
 	onLayout,
 }: Omit<QuestionDockProps, "expanded" | "onExpand" | "reveal">) {
 	const kind = toolQuestionKind(toolName);
+	const { lang, t, tf } = useChrome();
 	const controller = useOptionalInteractionLayers();
 	const rootRef = useRef<HTMLDivElement>(null);
 	const questionPartRef = useRef<HTMLDivElement>(null);
@@ -842,7 +847,7 @@ function QuestionDockForm({
 							sel.dontKnow ? "text-muted-foreground/50" : "text-muted-foreground",
 						)}
 					>
-						Confidence
+						{t("dock.confidence")}
 					</span>
 					<div
 						className={cn(QC_CONFIDENCE_TRACK, sel.dontKnow && "opacity-40")}
@@ -871,9 +876,9 @@ function QuestionDockForm({
 							step={1}
 							value={CONFIDENCE_STOPS[confIdx]}
 							disabled={sel.dontKnow}
-							aria-label="Confidence — the probability your selected answer is correct"
-							aria-valuetext={`${CONFIDENCE_STOPS[confIdx]} percent`}
-							title="The probability your selected answer is correct — 50% is a coin flip. Adjust with ←/→."
+							aria-label={t("dock.confidenceAria")}
+							aria-valuetext={tf("dock.percent", { v: CONFIDENCE_STOPS[confIdx]! })}
+							title={t("dock.confidenceTitle")}
 							data-testid="confidence-slider"
 							onChange={(e) => {
 								// Snap to the nearest stop; the rendered VALUE is the stop's own
@@ -918,7 +923,7 @@ function QuestionDockForm({
 
 	// The question part (label, question, context) and the answer list are
 	// shared by both arrangements; the refs feed the layout probe.
-	const labelText = `${questionCardLabel(toolName, kind, qd.questionType)}${qd.mode === "multi-select" ? " · select all that apply" : ""}`;
+	const labelText = `${questionCardLabel(toolName, kind, qd.questionType, lang)}${qd.mode === "multi-select" ? ` · ${t("dock.selectAll")}` : ""}`;
 	const questionPart = (
 		<div ref={questionPartRef} data-question-part="">
 			{onCollapse ? (
@@ -935,7 +940,7 @@ function QuestionDockForm({
 							{counter}
 						</span>
 					)}
-					<span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">Collapse ▴</span>
+					<span className="ml-auto shrink-0 text-xs font-medium text-muted-foreground">{t("dock.collapse")}</span>
 				</button>
 			) : (
 				<div className={QC_LABEL}>{labelText}</div>
@@ -1032,7 +1037,7 @@ function QuestionDockForm({
 						>
 							{sel.dontKnow && <span className="size-1.5 rounded-full bg-current" />}
 						</span>
-						<span>I don't know</span>
+						<span>{t("dock.dontKnow")}</span>
 					</button>
 				)}
 
@@ -1101,7 +1106,7 @@ function QuestionDockForm({
 										submit();
 									}
 							}}
-							placeholder={OTHER_PLACEHOLDER}
+							placeholder={t("dock.otherPlaceholder")}
 							className={QC_OTHER_INPUT}
 							onClick={(e) => e.stopPropagation()}
 						/>
@@ -1168,7 +1173,7 @@ function QuestionDockForm({
 					className="rounded-[10px] border border-border/70 bg-background/60 transition-colors focus-within:border-primary/50"
 				>
 					<div className="px-2.5 pt-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-						{qd.mode === "text" ? "Your answer" : "YOUR THINKING"}
+						{qd.mode === "text" ? t("dock.yourAnswer") : t("dock.yourThinking")}
 					</div>
 					{qd.mode === "text" ? (
 						<PathInput
@@ -1196,7 +1201,7 @@ function QuestionDockForm({
 									submit();
 								}
 							}}
-							placeholder="Type your answer…"
+							placeholder={t("dock.typeAnswer")}
 							className="field-sizing-content lh-input max-h-48 min-h-10 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground"
 						/>
 					) : (
@@ -1227,7 +1232,7 @@ function QuestionDockForm({
 									submit();
 								}
 							}}
-							placeholder="Why this answer? Whatever comes to mind."
+							placeholder={t("dock.whyAnswer")}
 							className={cn(
 								"field-sizing-content lh-input max-h-48 w-full resize-none bg-transparent px-2.5 py-2 outline-none placeholder:text-muted-foreground/70",
 								// Phase-scaled prominence: teaching invites depth,

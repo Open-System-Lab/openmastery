@@ -56,15 +56,15 @@ describe("SettingsDialog (the designed surface, SSR)", () => {
 		const { document } = parseHTML(renderToStaticMarkup(<SettingsDialogBody onClose={() => {}} />));
 		const expected = [
 			["profil", "Profil", "user"],
-			["keys", "Providers", "key"],
+			["keys", "Provider", "key"],
 			["agent", "Agent", "bot"],
-			["appearance", "Appearance", "palette"],
-			["graph", "Graph", "waypoints"],
-			["keyboard", "Keyboard", "keyboard"],
-			["general", "General", "settings"],
-			["plugin", "Plugins", "puzzle"],
-			["core-plugins", "Core plugins", "plug"],
-			["plugins", "Community plugins", "puzzle"],
+			["appearance", "Tampilan", "palette"],
+			["graph", "Graf", "waypoints"],
+			["keyboard", "Papan ketik", "keyboard"],
+			["general", "Umum", "settings"],
+			["plugin", "Plugin", "puzzle"],
+			["core-plugins", "Plugin inti", "plug"],
+			["plugins", "Plugin komunitas", "puzzle"],
 		];
 		assert.ok(document.querySelector('[data-testid="settings-nav"]')!.classList.contains("w-48"), "approved 192px sidebar leaves room for the icon and Community plugins label");
 		assert.ok(document.querySelector('[data-testid="settings-dialog"]')!.classList.contains("w-[920px]"), "overall dialog width is unchanged");
@@ -91,7 +91,7 @@ describe("SettingsDialog (the designed surface, SSR)", () => {
 		const html = renderToStaticMarkup(<SettingsDialogBody onClose={() => {}} />);
 		assert.ok(html.includes('role="dialog"'));
 		assert.ok(html.includes('aria-modal="true"'));
-		assert.ok(html.includes('aria-label="Close settings"'));
+		assert.ok(html.includes('aria-label="Tutup pengaturan"'));
 		for (const id of ["general", "keys", "agent", "appearance", "graph", "keyboard"]) {
 			assert.ok(html.includes(`data-testid="settings-nav-${id}"`), id);
 		}

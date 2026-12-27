@@ -4,6 +4,8 @@
  * copy (/login, /signup, /api/limits) and the in-room upgrade wall all read
  * these numbers — never hardcode 60 or 20 anywhere else.
  */
+import { DEFAULT_LANG, type Lang } from "./i18n.ts";
+
 export const TURN_LIMITS = {
 	weekly: 60,
 	perSession: 20,
@@ -11,6 +13,11 @@ export const TURN_LIMITS = {
 	tzOffsetMinutes: 7 * 60,
 	resetLabel: "Senin 00:00 WIB",
 } as const;
+
+/** Localized reset label for UI chrome; Indonesian keeps TURN_LIMITS.resetLabel. */
+export function resetLabel(lang: Lang = DEFAULT_LANG): string {
+	return lang === "en" ? "Monday 00:00 WIB" : TURN_LIMITS.resetLabel;
+}
 
 export type TurnLimitScope = "week" | "session";
 
@@ -80,23 +87,35 @@ export function buildTurnUsage(
 export const FREE_PLAN_COPY =
 	`Gratis: ${TURN_LIMITS.weekly} kredit AI/minggu · ${TURN_LIMITS.perSession} per sesi (teks). Reset ${TURN_LIMITS.resetLabel}.`;
 
+export function freePlanCopy(lang: Lang = DEFAULT_LANG): string {
+	return lang === "en"
+		? `Free: ${TURN_LIMITS.weekly} AI credits/week · ${TURN_LIMITS.perSession} per session (text). Resets ${resetLabel("en")}.`
+		: FREE_PLAN_COPY;
+}
+
 /** Marketing §2 writes the reset as "Senin, 00.00 WIB"; derived from resetLabel. */
-const RESET_COPY = TURN_LIMITS.resetLabel.replace(/^(\S+) (\d{2}):(\d{2})/, "$1, $2.$3");
+function resetCopy(lang: Lang): string {
+	return resetLabel(lang).replace(/^(\S+) (\d{2}):(\d{2})/, "$1, $2.$3");
+}
 
 /** In-room turn wall copy with the live counters (60/60, 20/20) — marketing
  * §2 (t_f27847c4/paket-copy-v2-nosekolah.md). */
-export function turnWallCopy(usage: TurnQuota): TurnWallCopy | null {
+export function turnWallCopy(usage: TurnQuota, lang: Lang = DEFAULT_LANG): TurnWallCopy | null {
 	if (!usage.blocked) return null;
 	if (usage.blocked === "week") {
-		return {
-			title: `Kredit minggu ini habis (${usage.weekly.used}/${usage.weekly.limit})`,
-			body: `Kembali ${RESET_COPY} — atau isi kredit untuk lanjut sekarang.`,
-		};
+		return lang === "en"
+			? {
+				title: `This week's credits are used up (${usage.weekly.used}/${usage.weekly.limit})`,
+				body: `Come back ${resetCopy("en")} — or buy credits to keep going now.`,
+			}
+			: {
+				title: `Kredit minggu ini habis (${usage.weekly.used}/${usage.weekly.limit})`,
+				body: `Kembali ${resetCopy("id")} — atau isi kredit untuk lanjut sekarang.`,
+			};
 	}
-	return {
-		title: `Sesi ini sudah ${usage.session.used} kredit`,
-		body: "Mulai sesi baru, atau isi kredit.",
-	};
+	return lang === "en"
+		? { title: `This session is at ${usage.session.used} credits`, body: "Start a new session, or buy credits." }
+		: { title: `Sesi ini sudah ${usage.session.used} kredit`, body: "Mulai sesi baru, atau isi kredit." };
 }
 
 /** Prepaid credit balance carried on the /api/limits?chatId= payload (usage.credit). */
@@ -112,7 +131,8 @@ export function formatCreditNumber(n: number): string {
 }
 
 /** "128 kredit" / "1.250 kredit" — the one balance formatter (no decimals). */
-export function creditAmountLabel(n: number): string {
+export function creditAmountLabel(n: number, lang: Lang = DEFAULT_LANG): string {
+	if (lang === "en") return `${formatCreditNumber(n)} ${formatCreditNumber(n) === "1" ? "credit" : "credits"}`;
 	return `${formatCreditNumber(n)} kredit`;
 }
 
@@ -121,8 +141,18 @@ const RESET_DAY = TURN_LIMITS.resetLabel.split(" ")[0];
 /** Zero-state sentence: prepaid 0 and the weekly free quota used up. */
 export const CREDIT_ZERO_COPY = `Kredit habis. Kuota gratis berikutnya hari ${RESET_DAY}.`;
 
+export function creditZeroCopy(lang: Lang = DEFAULT_LANG): string {
+	return lang === "en" ? "Out of credits. The next free quota resets Monday." : CREDIT_ZERO_COPY;
+}
+
 /** Free-quota rule line (per-session cap + weekly reset). */
 export const FREE_RULE_COPY = `${TURN_LIMITS.perSession} per sesi · reset ${TURN_LIMITS.resetLabel}`;
+
+export function freeRuleCopy(lang: Lang = DEFAULT_LANG): string {
+	return lang === "en"
+		? `${TURN_LIMITS.perSession} per session · resets ${resetLabel("en")}`
+		: FREE_RULE_COPY;
+}
 
 export interface CreditBalance {
 	/** Prepaid pack balance (credit_ledger sum, >= 0). */
@@ -178,34 +208,41 @@ export function creditBalanceView(usage: TurnQuota, credit: TurnCredit = usage.c
 }
 
 /** '42/60 gratis' (weekly binds) or '18/20 sesi gratis' (session binds). */
-export function freeRemainingLabel(balance: CreditBalance): string | null {
+export function freeRemainingLabel(balance: CreditBalance, lang: Lang = DEFAULT_LANG): string | null {
 	if (balance.bindingLeft === null || balance.bindingLimit === null) return null;
-	return `${balance.bindingLeft}/${balance.bindingLimit} ${balance.binding === "session" ? "sesi gratis" : "gratis"}`;
+	const free = lang === "en"
+		? (balance.binding === "session" ? "free this session" : "free")
+		: (balance.binding === "session" ? "sesi gratis" : "gratis");
+	return `${balance.bindingLeft}/${balance.bindingLimit} ${free}`;
 }
 
 /** "128 kredit prabayar · 42/60 gratis" / "42/60 gratis" / zero copy / null. */
-export function creditBalanceLabel(usage: TurnQuota, credit: TurnCredit = usage.credit): string | null {
+export function creditBalanceLabel(usage: TurnQuota, credit: TurnCredit = usage.credit, lang: Lang = DEFAULT_LANG): string | null {
 	const b = creditBalanceView(usage, credit);
-	if (b.zero) return CREDIT_ZERO_COPY;
-	if (b.sessionBlocked) return "Sesi habis";
-	const free = freeRemainingLabel(b);
-	const prepaid = b.prepaid > 0 ? `${creditAmountLabel(b.prepaid)} prabayar` : null;
+	if (b.zero) return creditZeroCopy(lang);
+	if (b.sessionBlocked) return lang === "en" ? "Session limit reached" : "Sesi habis";
+	const free = freeRemainingLabel(b, lang);
+	const prepaid = b.prepaid > 0
+		? (lang === "en"
+			? `${formatCreditNumber(b.prepaid)} prepaid ${b.prepaid === 1 ? "credit" : "credits"}`
+			: `${creditAmountLabel(b.prepaid, lang)} prabayar`)
+		: null;
 	if (prepaid && free) return `${prepaid} · ${free}`;
 	if (prepaid) return prepaid;
 	return free;
 }
 
 /** Names which free cap is blocking (never a summed number). */
-export function blockedScopeLabel(usage: TurnQuota): string | null {
-	if (usage.blocked === "week") return "Kuota gratis pekan ini habis";
-	if (usage.blocked === "session") return "Kuota gratis sesi ini habis";
+export function blockedScopeLabel(usage: TurnQuota, lang: Lang = DEFAULT_LANG): string | null {
+	if (usage.blocked === "week") return lang === "en" ? "Free weekly quota used up" : "Kuota gratis pekan ini habis";
+	if (usage.blocked === "session") return lang === "en" ? "Free session quota used up" : "Kuota gratis sesi ini habis";
 	return null;
 }
 
 /** Profil free-quota value: "42/60" or "Tak terbatas". */
-export function freeQuotaShortLabel(usage: TurnQuota, credit: TurnCredit = usage.credit): string {
+export function freeQuotaShortLabel(usage: TurnQuota, credit: TurnCredit = usage.credit, lang: Lang = DEFAULT_LANG): string {
 	const b = creditBalanceView(usage, credit);
-	if (b.weeklyLimit === null) return "Tak terbatas";
+	if (b.weeklyLimit === null) return lang === "en" ? "Unlimited" : "Tak terbatas";
 	return `${b.weeklyLeft}/${b.weeklyLimit}`;
 }
 
@@ -224,31 +261,35 @@ export interface TurnPillModel {
  * or free is ≥80 % used; red at zero/blocked. Null only for unlimited plans
  * with no prepaid balance (nothing to show).
  */
-export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credit): TurnPillModel | null {
+export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credit, lang: Lang = DEFAULT_LANG): TurnPillModel | null {
 	const b = creditBalanceView(usage, credit);
 	const unlimitedFree = b.weeklyLimit === null && b.sessionLimit === null;
 	if (unlimitedFree && b.prepaid === 0) return null;
-	const free = freeRemainingLabel(b);
+	const en = lang === "en";
+	const free = freeRemainingLabel(b, lang);
 	const breakdown = [
-		b.prepaid > 0 ? `Kredit prabayar ${creditAmountLabel(b.prepaid)}` : null,
-		b.weeklyLimit !== null ? `kuota gratis ${b.weeklyLeft} dari ${b.weeklyLimit} pekan ini` : null,
-		b.sessionLimit !== null ? `sesi ${b.sessionLeft} dari ${b.sessionLimit}` : null,
-		b.weeklyLimit !== null ? `reset ${TURN_LIMITS.resetLabel}` : null,
+		b.prepaid > 0 ? `${en ? "Prepaid credits" : "Kredit prabayar"} ${creditAmountLabel(b.prepaid, lang)}` : null,
+		b.weeklyLimit !== null ? (en ? `free quota ${b.weeklyLeft} of ${b.weeklyLimit} this week` : `kuota gratis ${b.weeklyLeft} dari ${b.weeklyLimit} pekan ini`) : null,
+		b.sessionLimit !== null ? (en ? `session ${b.sessionLeft} of ${b.sessionLimit}` : `sesi ${b.sessionLeft} dari ${b.sessionLimit}`) : null,
+		b.weeklyLimit !== null ? `${en ? "resets" : "reset"} ${resetLabel(lang)}` : null,
 	].filter(Boolean).join(" · ");
 
 	if (b.zero) {
-		return { text: "Kredit habis", compact: "Kredit habis", ariaLabel: `${CREDIT_ZERO_COPY} ${breakdown}`, tone: "red" };
+		const label = en ? "Out of credits" : "Kredit habis";
+		return { text: label, compact: label, ariaLabel: `${creditZeroCopy(lang)} ${breakdown}`, tone: "red" };
 	}
 	if (b.sessionBlocked) {
-		return { text: "Sesi habis", compact: "Sesi habis", ariaLabel: `Kuota gratis sesi ini habis · ${breakdown}`, tone: "red" };
+		const label = en ? "Session limit reached" : "Sesi habis";
+		return { text: label, compact: label, ariaLabel: `${en ? "Free session quota used up" : "Kuota gratis sesi ini habis"} · ${breakdown}`, tone: "red" };
 	}
 	const nearFree = (b.weeklyLimit !== null && usage.weekly.used / b.weeklyLimit >= 0.8)
 		|| (b.sessionLimit !== null && usage.session.used / b.sessionLimit >= 0.8);
 	const tone: TurnPillModel["tone"] = b.low ? "amber" : b.prepaid === 0 && nearFree ? "amber" : "normal";
-	const prepaidPart = b.prepaid > 0 ? creditAmountLabel(b.prepaid) : null;
+	const prepaidPart = b.prepaid > 0 ? creditAmountLabel(b.prepaid, lang) : null;
+	const left = en ? "Left" : "Sisa";
 	const text = prepaidPart && free
-		? `Sisa: ${prepaidPart} · ${free}`
-		: prepaidPart ? `Sisa: ${prepaidPart}` : `Sisa: ${free}`;
+		? `${left}: ${prepaidPart} · ${free}`
+		: prepaidPart ? `${left}: ${prepaidPart}` : `${left}: ${free}`;
 	const compact = b.prepaid > 0
 		? `${formatCreditNumber(b.prepaid)}${b.bindingLeft !== null ? `·${b.bindingLeft}/${b.bindingLimit}` : ""}`
 		: `${b.bindingLeft}/${b.bindingLimit}`;
@@ -257,20 +298,27 @@ export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credi
 
 /** Dashboard row per host: '23/60 kredit AI pekan ini · reset Senin 00.00 WIB'
  * plus ' · Kredit AI: N' when a positive balance is present. */
-export function turnUsageRow(usage: TurnQuota, credit: TurnCredit = usage.credit): string | null {
+export function turnUsageRow(usage: TurnQuota, credit: TurnCredit = usage.credit, lang: Lang = DEFAULT_LANG): string | null {
 	const c = positiveCredit(credit);
 	const parts: string[] = [];
 	if (usage.weekly.limit !== null) {
-		parts.push(`${usage.weekly.used}/${usage.weekly.limit} kredit AI pekan ini · reset ${TURN_LIMITS.resetLabel}`);
+		parts.push(lang === "en"
+			? `${usage.weekly.used}/${usage.weekly.limit} AI credits this week · resets ${resetLabel("en")}`
+			: `${usage.weekly.used}/${usage.weekly.limit} kredit AI pekan ini · reset ${TURN_LIMITS.resetLabel}`);
 	}
-	if (c > 0) parts.push(`Kredit AI: ${c}`);
+	if (c > 0) parts.push(lang === "en" ? `AI credits: ${c}` : `Kredit AI: ${c}`);
 	return parts.length ? parts.join(" · ") : null;
 }
 
 /** Machine-readable refusal message for the 402 turn_limit envelope. */
-export function turnLimitError(usage: TurnQuota): string {
+export function turnLimitError(usage: TurnQuota, lang: Lang = DEFAULT_LANG): string {
+	if (lang === "en") {
+		return usage.blocked === "week"
+			? `This week's credits are used up (${usage.weekly.used}/${usage.weekly.limit}). Come back ${resetCopy("en")} — or buy credits to keep going now.`
+			: `This session is at ${usage.session.used} credits. Start a new session, or buy credits.`;
+	}
 	return usage.blocked === "week"
-		? `Kredit minggu ini habis (${usage.weekly.used}/${usage.weekly.limit}). Kembali ${RESET_COPY} — atau isi kredit untuk lanjut sekarang.`
+		? `Kredit minggu ini habis (${usage.weekly.used}/${usage.weekly.limit}). Kembali ${resetCopy("id")} — atau isi kredit untuk lanjut sekarang.`
 		: `Sesi ini sudah ${usage.session.used} kredit. Mulai sesi baru, atau isi kredit.`;
 }
 

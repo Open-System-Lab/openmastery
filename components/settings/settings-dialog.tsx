@@ -46,6 +46,8 @@ import {
 	type UserSettings,
 } from "@/src/core";
 import { useAppearance } from "./appearance.tsx";
+import { useChrome } from "@/components/i18n";
+import type { ChromeKey } from "@/src/core";
 import { useIsAdmin } from "@/components/admin-context";
 import { SettingsSection } from "./controls.tsx";
 import { UpdateSettings } from "./update-settings.tsx";
@@ -69,15 +71,15 @@ import { ProfilSection } from "./profil-section.tsx";
  *  prose is out; only the keyboard note stays (storage location is a
  *  real question users ask). */
 const SECTIONS = [
-	{ id: "profil", label: "Profil", icon: UserIcon },
-	{ id: "keys", label: "Providers", icon: KeyIcon },
-	{ id: "agent", label: "Agent", icon: BotIcon },
-	{ id: "appearance", label: "Appearance", icon: PaletteIcon },
-	{ id: "graph", label: "Graph", icon: WaypointsIcon },
-	{ id: "keyboard", label: "Keyboard", icon: KeyboardIcon, hint: "Stored on this device" },
-	{ id: "general", label: "General", icon: SettingsIcon },
-	{ id: "plugin", label: "Plugins", icon: PuzzleIcon },
-] as const;
+	{ id: "profil", labelKey: "settings.navProfil", icon: UserIcon },
+	{ id: "keys", labelKey: "settings.navProviders", icon: KeyIcon },
+	{ id: "agent", labelKey: "settings.navAgent", icon: BotIcon },
+	{ id: "appearance", labelKey: "settings.navAppearance", icon: PaletteIcon },
+	{ id: "graph", labelKey: "settings.navGraph", icon: WaypointsIcon },
+	{ id: "keyboard", labelKey: "settings.navKeyboard", icon: KeyboardIcon },
+	{ id: "general", labelKey: "settings.navGeneral", icon: SettingsIcon },
+	{ id: "plugin", labelKey: "settings.navPlugin", icon: PuzzleIcon },
+] as const satisfies readonly { id: string; labelKey: ChromeKey; icon: LucideIcon }[];
 type SectionId = (typeof SECTIONS)[number]["id"] | "plugins" | "core-plugins" | `plugin:${string}`;
 
 /** `open(section?, row?)` — the optional ROW deep-links into the Keys
@@ -175,10 +177,11 @@ function SettingsDialog({
 }) {
 	// Keep the original visual frame and plain dim backdrop. The shared
 	// untransformed boundary also contains this modal's portaled menus.
+	const { t } = useChrome();
 	return <SettingsDialogBody onClose={onClose} initialSection={initialSection}
 		initialRow={initialRow} navigationRequest={navigationRequest}
 		renderFrame={frame => <HostDialog open layerId={layerId} ownerId={null}
-			onClose={onClose} frame={frame} aria-label="Settings"
+			onClose={onClose} frame={frame} aria-label={t("settings.title")}
 			backdropProps={{
 				className: "fixed inset-0 z-50 flex items-center justify-center bg-background/80",
 				"data-testid": "settings-backdrop",
@@ -205,6 +208,7 @@ export function SettingsDialogBody({
 	initialRow?: string | null;
 }) {
 	const { onAppearanceChange } = useAppearance();
+	const { t } = useChrome();
 	const isAdmin = useIsAdmin();
 	const inheritedWriteOrder = useContext(WriteOrderContext);
 	const standaloneWriteOrder = useRef(newWriteOrder());
@@ -269,10 +273,10 @@ export function SettingsDialogBody({
 	}, [isAdmin, missingPlugin, management]);
 	const selected = isAdmin ? (missingPlugin ? management : active) : (active === "keys" || active === "agent" || active === "plugins" || active === "core-plugins" || active.startsWith("plugin:") ? "appearance" : active);
 	const navSections: { id: SectionId; label: string; icon?: LucideIcon }[] = [
-		...(isAdmin ? SECTIONS : SECTIONS.filter(s => s.id !== "keys" && s.id !== "agent")),
+		...(isAdmin ? SECTIONS : SECTIONS.filter(s => s.id !== "keys" && s.id !== "agent")).map(s => ({ id: s.id as SectionId, label: t(s.labelKey), icon: s.icon })),
 		...(isAdmin ? [
-			{ id: "core-plugins" as const, label: "Core plugins", icon: PlugIcon },
-			{ id: "plugins" as const, label: "Community plugins", icon: PuzzleIcon },
+			{ id: "core-plugins" as const, label: t("settings.navCorePlugins"), icon: PlugIcon },
+			{ id: "plugins" as const, label: t("settings.navCommunityPlugins"), icon: PuzzleIcon },
 			...enabledPlugins.map(plugin => ({ id: `plugin:${plugin.info.id}` as const, label: plugin.info.manifest?.name ?? plugin.info.id })),
 		] : []),
 	];
@@ -417,14 +421,14 @@ export function SettingsDialogBody({
 			tabIndex={-1}
 			role="dialog"
 			aria-modal="true"
-			aria-label="Settings"
+			aria-label={t("settings.title")}
 			data-testid="settings-dialog"
 			className="settings-dialog-pop flex h-[620px] max-h-[85vh] w-[920px] max-w-[90vw] flex-col overflow-hidden rounded-md border border-border bg-card shadow-xl narrow:h-dvh narrow:max-h-dvh narrow:w-screen narrow:max-w-none narrow:rounded-none narrow:border-0"
 			onClick={(e) => e.stopPropagation()}
 		>
 			{/* Header — the app's quiet CMU title language. */}
 			<header className="flex h-15 shrink-0 items-center gap-3 border-b border-border px-5 narrow:h-auto narrow:min-h-15 narrow:px-4 narrow:pt-[env(safe-area-inset-top)]">
-				<h2 className="font-title text-2xl tracking-tight">Settings</h2>
+				<h2 className="font-title text-2xl tracking-tight">{t("settings.title")}</h2>
 				<Hint
 						// Esc closes through the shared interaction owner.
 						label="Close"
@@ -433,7 +437,7 @@ export function SettingsDialogBody({
 					>
 						<button
 					type="button"
-					aria-label="Close settings"
+					aria-label={t("settings.close")}
 					data-testid="settings-close"
 					className="ml-auto size-7 rounded-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground coarse:size-9"
 					onClick={onClose}
@@ -455,7 +459,7 @@ export function SettingsDialogBody({
 				{/* Left nav — mono labels and theme-inherited decorative icons,
 					    active = bg-accent. Below 640px, stacks as a scrollable tab strip. */}
 				<nav
-					aria-label="Settings sections"
+					aria-label={t("settings.navAria")}
 					data-testid="settings-nav"
 					className="flex min-h-0 w-48 shrink-0 flex-col gap-1 overflow-y-auto border-r border-border p-2 narrow:w-full narrow:flex-row narrow:overflow-x-auto narrow:overflow-y-hidden narrow:border-r-0 narrow:border-b narrow:px-2 narrow:py-1.5"
 				>
@@ -506,7 +510,7 @@ export function SettingsDialogBody({
 							: activePluginId !== null ? <p role="status" className="px-6 py-5 text-xs text-muted-foreground">Loading plugins…</p>
 							: selected === "plugin" ? <HostPluginsSection />
 							: active === "profil" ? (
-								<SettingsSection title="Profil" testid="section-profil">
+								<SettingsSection title={t("settings.navProfil")} testid="section-profil">
 									<ProfilSection onCloseSettings={onClose} />
 								</SettingsSection>
 							) : record === undefined ? (
@@ -515,13 +519,13 @@ export function SettingsDialogBody({
 						</p>
 					) : record === null ? (
 						<p className="px-6 py-5 text-xs text-muted-foreground/70">
-							Settings could not be loaded — refresh to retry.
+							{t("settings.loadFailed")}
 						</p>
 					) : (
 						<div>
 							{active === "general" && (
 								<SettingsSection
-									title="General"
+									title={t("settings.navGeneral")}
 									testid="section-general"
 								>
 									<UpdateSettings
@@ -533,13 +537,13 @@ export function SettingsDialogBody({
 								</SettingsSection>
 							)}
 							{active === "keys" && isAdmin && (
-								<SettingsSection title="Providers" testid="section-keys">
+								<SettingsSection title={t("settings.navProviders")} testid="section-keys">
 									<KeysSection initialRow={initialRow ?? undefined} />
 								</SettingsSection>
 							)}
 							{active === "agent" && isAdmin && (
 								<SettingsSection
-									title="Agent"
+									title={t("settings.navAgent")}
 									testid="section-agent"
 								>
 									<AgentSection
@@ -563,7 +567,7 @@ export function SettingsDialogBody({
 							)}
 							{active === "appearance" && (
 								<SettingsSection
-									title="Appearance"
+									title={t("settings.navAppearance")}
 									testid="section-appearance"
 								>
 									<AppearanceSection
@@ -577,7 +581,7 @@ export function SettingsDialogBody({
 							)}
 							{active === "graph" && (
 								<SettingsSection
-									title="Graph"
+									title={t("settings.navGraph")}
 									testid="section-graph"
 								>
 									<GraphSection
@@ -590,8 +594,8 @@ export function SettingsDialogBody({
 							)}
 							{active === "keyboard" && (
 								<SettingsSection
-									title="Keyboard"
-									hint="Stored on this device"
+									title={t("settings.navKeyboard")}
+									hint={t("settings.storedOnDevice")}
 									testid="section-keyboard"
 								>
 									<KeyboardSection />
