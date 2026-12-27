@@ -63,6 +63,19 @@ export function turnUsageFor(hostId: string, chatId: string, now = Date.now()): 
 	}, hostCreditBalance(hostId));
 }
 
+/** Host-wide week quota (no chat scope → session.used is 0): /api/account
+ *  Profil row. The weekly number matches /api/limits?chatId= for the host. */
+export function hostWeeklyUsage(hostId: string, now = Date.now()): TurnQuota {
+	const weekly = roomDb()
+		.prepare("SELECT count(*) AS n FROM turn_meter WHERE host_id = ? AND created_at >= ?")
+		.get(hostId, weekStartMs(now)) as { n?: unknown } | undefined;
+	const { limits } = hostEntitlement(hostId, now);
+	return buildTurnUsage(Number(weekly?.n ?? 0), 0, now, {
+		weekly: limits.weekly,
+		perSession: limits.perSession,
+	}, hostCreditBalance(hostId));
+}
+
 /**
  * Meter one settled, user-visible assistant reply: free quota first (a
  * turn_meter row), then one prepaid credit once either free cap is reached.

@@ -2246,6 +2246,9 @@ export function Chat({
 					onSubmitThinking={submitThinking}
 					chatId={chatId}
 					onModelChange={recordSelectedModel}
+					usage={turnUsage}
+					turnCredit={turnCredit}
+					turnCheckoutReady={checkoutReady}
 					composerBar={presenterOff ? null : <PluginComposerBarSlot context={{ surface: "session", chatId, kind: kind === "practice" ? "practice" : "teaching", audience: audienceState }} />}
 					presenterPaused={presenterOff}
 					presenterPausedNotice={<PresenterPausedNotice />}
@@ -2579,6 +2582,9 @@ export function DockOverlay({
 	contextTokens,
 	cliContextWindow,
 	pricing,
+	usage,
+	turnCredit,
+	turnCheckoutReady,
 	composer,
 	onSubmitAnswer,
 	chatId,
@@ -2648,6 +2654,10 @@ export function DockOverlay({
 	/** The session's usage log — the stats bar beneath the composer folds it. */
 	turns: TurnUsage[];
 	contextTokens: number | null;
+	/** Remaining credit (free quota + prepaid) for SESSION STATS. */
+	usage?: TurnQuota | null;
+	turnCredit?: number | null;
+	turnCheckoutReady?: boolean;
 	cliContextWindow: ReturnType<typeof cliContextWindowOf>;
 	pricing?: SessionPricing;
 	composer: React.ReactNode;
@@ -3229,7 +3239,10 @@ export function DockOverlay({
 						dictationSlot={dictationSlot}
 						chatId={chatId}
 						onModelChange={onModelChange}
-						/>
+						usage={usage ?? null}
+						credit={turnCredit ?? null}
+						checkoutReady={turnCheckoutReady ?? false}
+					/>
 					{/* The scroll-down disc (moved here from the Conversation,
 					    owner refinement round 2026-09-24): anchored to the BLOCK's
 					    top edge — above the composer shell AND the stats row, in

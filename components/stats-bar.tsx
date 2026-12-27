@@ -2,13 +2,15 @@
 
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CLAUDE_CODE_PROVIDER, DICTATION_COPY, creditLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnUsage } from "@/src/core";
+import { CLAUDE_CODE_PROVIDER, CREDIT_ZERO_COPY, DICTATION_COPY, blockedScopeLabel, creditAmountLabel, creditBalanceView, creditLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnCredit, type TurnQuota, type TurnUsage } from "@/src/core";
 import { formatTokens, prettyModel } from "@/components/usage-format";
 import { ModelControl, catalogLimits, useModelCatalog } from "@/components/model-picker";
 import { usePopoverDismiss } from "@/components/popover-dismiss";
 import { INTERACTION_LAYER_Z_BASE } from "@/components/host-dialog";
 import { useInteractionLayers } from "@/components/interaction-layers";
 import { useIsAdmin } from "@/components/admin-context";
+import { useSettingsDialog } from "@/components/settings/settings-dialog";
+import { BuyCreditCta } from "@/components/settings/profil-section";
 
 export function formatContextMeasurement(tokens: number | null, limit: number | null): string {
 	const numerator = tokens === null ? "?" : formatTokens(tokens);
@@ -51,10 +53,18 @@ export function StatsBar({
 	leadingSlot,
 	onModelChange,
 	portalHostRef,
+	usage = null,
+	credit = null,
+	checkoutReady = false,
 }: {
 	turns: TurnUsage[];
 	contextTokens?: number | null;
 	cliContextWindow?: ReturnType<typeof cliContextWindowOf>;
+	/** Remaining credit (free quota + prepaid balance) from /api/limits?chatId=. */
+	usage?: TurnQuota | null;
+	credit?: TurnCredit;
+	/** Drives the zero-state buy CTA (DOKU checkout configured). */
+	checkoutReady?: boolean;
 	/** Server-side USD pricing fold. Kept on the payload for other surfaces;
 	 *  this panel reports credits (the billing unit, core/credit-rate.ts). */
 	pricing?: SessionPricing;
@@ -80,6 +90,13 @@ export function StatsBar({
 }) {
 	const [open, setOpen] = useState(false);
 	const isAdmin = useIsAdmin();
+	const settings = useSettingsDialog();
+	const balance = usage ? creditBalanceView(usage, credit ?? usage.credit) : null;
+	const blockedLabel = usage ? blockedScopeLabel(usage) : null;
+	// In a session with usage, the meter renders /api/limits as-is (server
+	// truth); the turns fold only stands in when no usage payload exists.
+	const creditsLabel = turns.length > 0 ? creditLabel(sessionCredits(turns)) : "—";
+	const sessionCreditsLabel = usage ? creditLabel(usage.session.used) : creditsLabel;
 	const [selectedModel, setSelectedModel] = useState<string | undefined>();
 	const modelChanged = useCallback((model: string | undefined) => {
 		setSelectedModel(model);
@@ -104,7 +121,6 @@ export function StatsBar({
 	// model — unknown/custom/legacy models keep the default cheap tier, so
 	// there is no unpriced turn and no USD figure to show here.
 	const credits = useMemo(() => sessionCredits(turns), [turns]);
-	const creditsLabel = turns.length > 0 ? creditLabel(credits) : "—";
 	const providers = subscriptionLabels(turns.map((turn) => turn.model));
 
 	return (
@@ -165,9 +181,46 @@ export function StatsBar({
 								<p>Window reported by Claude Code; may be lower for auto-compaction.</p>
 							)}
 							<div className="flex justify-between gap-2">
-								<span>Kredit terpakai</span>
-								<span data-testid="stats-credits" className="tabular-nums text-card-foreground">{creditsLabel}</span>
+								<span>Kredit sesi ini</span>
+								<span data-testid="stats-credits" className="tabular-nums text-card-foreground">{sessionCreditsLabel}</span>
 							</div>
+							{usage && balance && (
+								balance.zero ? (
+									<div data-testid="stats-credit-zero" className="flex flex-col items-start gap-1 py-0.5">
+										<span>{CREDIT_ZERO_COPY}</span>
+										<BuyCreditCta checkoutReady={checkoutReady} />
+									</div>
+								) : (
+									<>
+										<div className="flex justify-between gap-2">
+											<span>Kredit prabayar</span>
+											<button
+												type="button"
+												data-testid="stats-remaining"
+												onClick={() => settings.open("profil")}
+												className="tabular-nums text-card-foreground underline underline-offset-2 hover:text-foreground"
+											>
+												{creditAmountLabel(balance.prepaid)}
+											</button>
+										</div>
+										{balance.weeklyLimit !== null && balance.weeklyLeft !== null && (
+											<div data-testid="stats-free-weekly" className="flex justify-between gap-2">
+												<span>Kuota gratis pekan ini</span>
+												<span className="tabular-nums">{balance.weeklyLeft}/{balance.weeklyLimit} sisa · reset {balance.resetLabel}</span>
+											</div>
+										)}
+										{balance.sessionLimit !== null && balance.sessionLeft !== null && (
+											<div data-testid="stats-free-session" className="flex justify-between gap-2">
+												<span>Kuota gratis sesi ini</span>
+												<span className="tabular-nums">{balance.sessionLeft}/{balance.sessionLimit} sisa</span>
+											</div>
+										)}
+										{blockedLabel && (
+											<p data-testid="stats-blocked" className="text-warning">{blockedLabel}</p>
+										)}
+									</>
+								)
+							)}
 							{cacheHitRate !== null && (
 								<div data-testid="stats-cache-hit-rate" className="flex justify-between gap-2">
 									<span>Cache hit rate</span>

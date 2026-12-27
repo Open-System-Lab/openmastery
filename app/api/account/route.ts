@@ -1,4 +1,4 @@
-import { billingStatus, hostById, requestHostId } from "@/src/server";
+import { billingStatus, hostById, hostWeeklyUsage, requestHostId } from "@/src/server";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,7 @@ export async function GET(req: Request) {
 			role: billing.role,
 			credits: billing.credits,
 			checkoutReady: billing.configured,
+			usage: hostWeeklyUsage(hostId),
 		},
 		{ headers: NO_STORE },
 	);

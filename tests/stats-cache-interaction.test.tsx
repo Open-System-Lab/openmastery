@@ -68,7 +68,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 		await act(async () => cacheRow()!.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true })));
 		assert.equal(statsDetail(), detail, "pointerdown inside the portaled panel stays open");
 		const labels = [...detail.querySelectorAll(".flex.justify-between > span:first-child")].map((el) => el.textContent);
-		assert.deepEqual(labels.slice(0, 3), ["Context (last call)", "Kredit terpakai", "Cache hit rate"]);
+		assert.deepEqual(labels.slice(0, 3), ["Context (last call)", "Kredit sesi ini", "Cache hit rate"]);
 		assert.equal(summary().textContent, collapsedSummary);
 
 		// A view may open asynchronously with no outside pointerdown. It must

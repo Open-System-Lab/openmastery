@@ -23,6 +23,9 @@ export interface TurnLimitConfig {
 export interface TurnQuota {
 	weekly: { used: number; limit: number | null };
 	session: { used: number; limit: number | null };
+	/** Remaining turns on each free cap (null = unlimited): server-computed so the client renders as-is. */
+	weeklyLeft: number | null;
+	sessionLeft: number | null;
 	/** Remaining prepaid turns for the host (credit ledger balance, >= 0). */
 	credit: number;
 	blocked: TurnLimitScope | null;
@@ -68,7 +71,9 @@ export function buildTurnUsage(
 				: null;
 	// Prepaid credits bypass both free caps: a positive balance never blocks.
 	const blocked = balance > 0 ? null : blockedFree;
-	return { weekly, session, credit: balance, blocked, resetsAt: weekResetsAt(now) };
+	const weeklyLeft = weekly.limit === null ? null : Math.max(0, weekly.limit - weeklyUsed);
+	const sessionLeft = session.limit === null ? null : Math.max(0, session.limit - sessionUsed);
+	return { weekly, session, weeklyLeft, sessionLeft, credit: balance, blocked, resetsAt: weekResetsAt(now) };
 }
 
 /** Landing copy (login/signup) derived from the same config. */
@@ -97,8 +102,115 @@ export function turnWallCopy(usage: TurnQuota): TurnWallCopy | null {
 /** Prepaid credit balance carried on the /api/limits?chatId= payload (usage.credit). */
 export type TurnCredit = number | null | undefined;
 
+/** Prepaid balance at or below this many credits turns the pill amber. */
+export const LOW_CREDIT_WARNING = 10;
+
+/** Dot-thousands plain integer: 1250 → "1.250", no decimals, never negative. */
+export function formatCreditNumber(n: number): string {
+	const v = typeof n === "number" && Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+	return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+/** "128 kredit" / "1.250 kredit" — the one balance formatter (no decimals). */
+export function creditAmountLabel(n: number): string {
+	return `${formatCreditNumber(n)} kredit`;
+}
+
+const RESET_DAY = TURN_LIMITS.resetLabel.split(" ")[0];
+
+/** Zero-state sentence: prepaid 0 and the weekly free quota used up. */
+export const CREDIT_ZERO_COPY = `Kredit habis. Kuota gratis berikutnya hari ${RESET_DAY}.`;
+
+/** Free-quota rule line (per-session cap + weekly reset). */
+export const FREE_RULE_COPY = `${TURN_LIMITS.perSession} per sesi · reset ${TURN_LIMITS.resetLabel}`;
+
+export interface CreditBalance {
+	/** Prepaid pack balance (credit_ledger sum, >= 0). */
+	prepaid: number;
+	/** Free weekly quota left; null = unlimited. */
+	weeklyLeft: number | null;
+	weeklyLimit: number | null;
+	/** Free per-session quota left; null = unlimited. */
+	sessionLeft: number | null;
+	sessionLimit: number | null;
+	/** The free cap that runs out first (fewer turns left); ties → week. */
+	binding: "week" | "session" | null;
+	bindingLeft: number | null;
+	bindingLimit: number | null;
+	/** Prepaid 0 AND the weekly free quota exhausted. */
+	zero: boolean;
+	/** Prepaid 0 and only the session cap is exhausted. */
+	sessionBlocked: boolean;
+	/** 0 < prepaid <= LOW_CREDIT_WARNING. */
+	low: boolean;
+	resetLabel: string;
+}
+
+function positiveCredit(credit: unknown): number {
+	return typeof credit === "number" && Number.isFinite(credit) && credit > 0 ? Math.floor(credit) : 0;
+}
+
+/** Derive both buckets (free quota left + prepaid balance) from one TurnQuota. */
+export function creditBalanceView(usage: TurnQuota, credit: TurnCredit = usage.credit): CreditBalance {
+	const prepaid = positiveCredit(credit);
+	// Render the server-computed remaining fields when present; fall back to
+	// deriving them for older payloads (same formula).
+	const weeklyLeft = usage.weekly.limit === null ? null
+		: typeof usage.weeklyLeft === "number" && Number.isFinite(usage.weeklyLeft) ? Math.max(0, Math.floor(usage.weeklyLeft))
+			: Math.max(0, usage.weekly.limit - usage.weekly.used);
+	const sessionLeft = usage.session.limit === null ? null
+		: typeof usage.sessionLeft === "number" && Number.isFinite(usage.sessionLeft) ? Math.max(0, Math.floor(usage.sessionLeft))
+			: Math.max(0, usage.session.limit - usage.session.used);
+	let binding: CreditBalance["binding"] = null;
+	if (weeklyLeft !== null && sessionLeft !== null) binding = weeklyLeft <= sessionLeft ? "week" : "session";
+	else if (weeklyLeft !== null) binding = "week";
+	else if (sessionLeft !== null) binding = "session";
+	const bindingLeft = binding === "week" ? weeklyLeft : binding === "session" ? sessionLeft : null;
+	const bindingLimit = binding === "week" ? usage.weekly.limit : binding === "session" ? usage.session.limit : null;
+	const zero = prepaid === 0 && weeklyLeft !== null && weeklyLeft === 0;
+	const sessionBlocked = prepaid === 0 && !zero && sessionLeft !== null && sessionLeft === 0;
+	return {
+		prepaid, weeklyLeft, weeklyLimit: usage.weekly.limit, sessionLeft, sessionLimit: usage.session.limit,
+		binding, bindingLeft, bindingLimit, zero, sessionBlocked,
+		low: prepaid > 0 && prepaid <= LOW_CREDIT_WARNING,
+		resetLabel: TURN_LIMITS.resetLabel,
+	};
+}
+
+/** '42/60 gratis' (weekly binds) or '18/20 sesi gratis' (session binds). */
+export function freeRemainingLabel(balance: CreditBalance): string | null {
+	if (balance.bindingLeft === null || balance.bindingLimit === null) return null;
+	return `${balance.bindingLeft}/${balance.bindingLimit} ${balance.binding === "session" ? "sesi gratis" : "gratis"}`;
+}
+
+/** "128 kredit prabayar · 42/60 gratis" / "42/60 gratis" / zero copy / null. */
+export function creditBalanceLabel(usage: TurnQuota, credit: TurnCredit = usage.credit): string | null {
+	const b = creditBalanceView(usage, credit);
+	if (b.zero) return CREDIT_ZERO_COPY;
+	if (b.sessionBlocked) return "Sesi habis";
+	const free = freeRemainingLabel(b);
+	const prepaid = b.prepaid > 0 ? `${creditAmountLabel(b.prepaid)} prabayar` : null;
+	if (prepaid && free) return `${prepaid} · ${free}`;
+	if (prepaid) return prepaid;
+	return free;
+}
+
+/** Names which free cap is blocking (never a summed number). */
+export function blockedScopeLabel(usage: TurnQuota): string | null {
+	if (usage.blocked === "week") return "Kuota gratis pekan ini habis";
+	if (usage.blocked === "session") return "Kuota gratis sesi ini habis";
+	return null;
+}
+
+/** Profil free-quota value: "42/60" or "Tak terbatas". */
+export function freeQuotaShortLabel(usage: TurnQuota, credit: TurnCredit = usage.credit): string {
+	const b = creditBalanceView(usage, credit);
+	if (b.weeklyLimit === null) return "Tak terbatas";
+	return `${b.weeklyLeft}/${b.weeklyLimit}`;
+}
+
 export interface TurnPillModel {
-	/** Full label, ≥640 px: 'Sesi 7/20 · Pekan 23/60' (or 'Kredit AI 97'). */
+	/** Full label, ≥640 px: 'Sisa: 128 kredit · 42/60 gratis'. */
 	text: string;
 	/** Phone label (<640 px) so the pill never wraps next to the room code. */
 	compact: string;
@@ -106,30 +218,41 @@ export interface TurnPillModel {
 	tone: "normal" | "amber" | "red";
 }
 
-function positiveCredit(credit: unknown): number {
-	return typeof credit === "number" && Number.isFinite(credit) && credit > 0 ? Math.floor(credit) : 0;
-}
-
 /**
- * Host header pill: free caps (amber ≥80 % of either, red at blocked) or,
- * when credits > 0, the balance alone — credits bypass the free caps, so the
- * caps drop. Null when the payload carries neither (paid unlimited, no credit).
+ * Host header pill: remaining prepaid credits + the free quota cap that runs
+ * out next (or the zero / "sesi habis" state). Amber when prepaid is low (≤10)
+ * or free is ≥80 % used; red at zero/blocked. Null only for unlimited plans
+ * with no prepaid balance (nothing to show).
  */
 export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credit): TurnPillModel | null {
-	const c = positiveCredit(credit);
-	if (c > 0) {
-		const text = `Kredit AI ${c}`;
-		return { text, compact: `Kredit AI ${c}`, ariaLabel: text, tone: "normal" };
+	const b = creditBalanceView(usage, credit);
+	const unlimitedFree = b.weeklyLimit === null && b.sessionLimit === null;
+	if (unlimitedFree && b.prepaid === 0) return null;
+	const free = freeRemainingLabel(b);
+	const breakdown = [
+		b.prepaid > 0 ? `Kredit prabayar ${creditAmountLabel(b.prepaid)}` : null,
+		b.weeklyLimit !== null ? `kuota gratis ${b.weeklyLeft} dari ${b.weeklyLimit} pekan ini` : null,
+		b.sessionLimit !== null ? `sesi ${b.sessionLeft} dari ${b.sessionLimit}` : null,
+		b.weeklyLimit !== null ? `reset ${TURN_LIMITS.resetLabel}` : null,
+	].filter(Boolean).join(" · ");
+
+	if (b.zero) {
+		return { text: "Kredit habis", compact: "Kredit habis", ariaLabel: `${CREDIT_ZERO_COPY} ${breakdown}`, tone: "red" };
 	}
-	const { session, weekly } = usage;
-	if (weekly.limit === null || session.limit === null) return null;
-	const near = weekly.used / weekly.limit >= 0.8 || session.used / session.limit >= 0.8;
-	return {
-		text: `Sesi ${session.used}/${session.limit} · Pekan ${weekly.used}/${weekly.limit}`,
-		compact: `${session.used}/${session.limit}·${weekly.used}/${weekly.limit}`,
-		ariaLabel: `${session.used} dari ${session.limit} kredit AI di sesi ini · ${weekly.used} dari ${weekly.limit} kredit AI pekan ini · reset ${TURN_LIMITS.resetLabel}`,
-		tone: usage.blocked ? "red" : near ? "amber" : "normal",
-	};
+	if (b.sessionBlocked) {
+		return { text: "Sesi habis", compact: "Sesi habis", ariaLabel: `Kuota gratis sesi ini habis · ${breakdown}`, tone: "red" };
+	}
+	const nearFree = (b.weeklyLimit !== null && usage.weekly.used / b.weeklyLimit >= 0.8)
+		|| (b.sessionLimit !== null && usage.session.used / b.sessionLimit >= 0.8);
+	const tone: TurnPillModel["tone"] = b.low ? "amber" : b.prepaid === 0 && nearFree ? "amber" : "normal";
+	const prepaidPart = b.prepaid > 0 ? creditAmountLabel(b.prepaid) : null;
+	const text = prepaidPart && free
+		? `Sisa: ${prepaidPart} · ${free}`
+		: prepaidPart ? `Sisa: ${prepaidPart}` : `Sisa: ${free}`;
+	const compact = b.prepaid > 0
+		? `${formatCreditNumber(b.prepaid)}${b.bindingLeft !== null ? `·${b.bindingLeft}/${b.bindingLimit}` : ""}`
+		: `${b.bindingLeft}/${b.bindingLimit}`;
+	return { text, compact, ariaLabel: breakdown || text, tone };
 }
 
 /** Dashboard row per host: '23/60 kredit AI pekan ini · reset Senin 00.00 WIB'

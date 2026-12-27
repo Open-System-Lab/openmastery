@@ -1,5 +1,5 @@
 /** SSR pins — the turn/credit pill renders ONLY for the explicit host role,
- *  carries the numbers + aria-label, and never on guest/projector. */
+ *  carries remaining prepaid + free quota and never on guest/projector. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -9,22 +9,27 @@ import { buildTurnUsage } from "../src/core/turn-limits.ts";
 const usage = buildTurnUsage(23, 7, 0);
 
 describe("TurnCounterPill", () => {
-	it("host: prints the numbers, tone normal, aria-label carries the sentence", () => {
+	it("host: prints remaining free quota, tone normal, aria-label carries the breakdown", () => {
 		const html = renderToStaticMarkup(<TurnCounterPill role="host" usage={usage} />);
 		assert.match(html, /data-testid="turn-pill"/);
 		assert.match(html, /data-tone="normal"/);
-		assert.match(html, /Sesi 7\/20 · Pekan 23\/60/);
-		assert.match(html, /aria-label="7 dari 20 kredit AI di sesi ini · 23 dari 60 kredit AI pekan ini · reset Senin 00:00 WIB"/);
+		assert.match(html, /Sisa: 13\/20 sesi gratis/);
+		assert.match(html, /aria-label="kuota gratis 37 dari 60 pekan ini · sesi 13 dari 20 · reset Senin 00:00 WIB"/);
 	});
 	it("host amber and red tones from the same usage object", () => {
 		assert.match(renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(48, 7, 0)} />), /data-tone="amber"/);
-		assert.match(renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(60, 7, 0)} />), /data-tone="red"[^>]*aria-label|aria-label[^>]*data-tone="red"/);
-		assert.match(renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(60, 7, 0)} />), /Pekan 60\/60/);
+		const zero = renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(60, 7, 0)} />);
+		assert.match(zero, /data-tone="red"/);
+		assert.match(zero, /Kredit habis/);
 	});
-	it("host with credit: balance only, no free caps", () => {
-		const html = renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(60, 20, 0)} credit={97} />);
-		assert.match(html, /Kredit AI 97/);
-		assert.doesNotMatch(html, /Sesi |Pekan |data-tone="red"|data-tone="amber"/);
+	it("host with credit: remaining prepaid + free quota; low balance turns amber", () => {
+		const html = renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(52, 7, 0)} credit={128} />);
+		assert.match(html, /Sisa: 128 kredit · 8\/60 gratis/);
+		assert.match(html, /128·8\/60/);
+		assert.match(html, /data-tone="normal"/);
+		const low = renderToStaticMarkup(<TurnCounterPill role="host" usage={buildTurnUsage(52, 7, 0)} credit={10} />);
+		assert.match(low, /data-tone="amber"/);
+		assert.match(low, /Sisa: 10 kredit · 8\/60 gratis/);
 	});
 	it("guest and projector never render it", () => {
 		for (const role of ["guest", "projector", undefined] as const) {
