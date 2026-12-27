@@ -97,8 +97,8 @@ export function StatsBar({
 	const blockedLabel = usage ? blockedScopeLabel(usage, lang) : null;
 	// In a session with usage, the meter renders /api/limits as-is (server
 	// truth); the turns fold only stands in when no usage payload exists.
-	const creditsLabel = turns.length > 0 ? creditLabel(sessionCredits(turns)) : "—";
-	const sessionCreditsLabel = usage ? String(usage.session.used) : creditLabel(sessionCredits(turns));
+	const creditsLabel = turns.length > 0 ? creditLabel(sessionCredits(turns), lang) : creditLabel(0, lang);
+	const sessionCreditsLabel = usage ? String(usage.session.used) : creditLabel(sessionCredits(turns), lang);
 	const [selectedModel, setSelectedModel] = useState<string | undefined>();
 	const modelChanged = useCallback((model: string | undefined) => {
 		setSelectedModel(model);
@@ -248,7 +248,7 @@ export function StatsBar({
 											</span>
 											<span className="flex shrink-0 items-center gap-2 tabular-nums text-card-foreground">
 												<span className="text-muted-foreground">{tf("stats.steps", { n: turn.steps.length })}</span>
-												<span data-testid="stats-turn-credits">{creditLabel(turnCredits(turn.model))}</span>
+												<span data-testid="stats-turn-credits">{creditLabel(turnCredits(turn.model), lang)}</span>
 											</span>
 										</li>
 									))}

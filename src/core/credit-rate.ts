@@ -37,11 +37,15 @@ export function sessionCredits(turns: readonly { model: string }[]): number {
 	return turns.reduce((sum, turn) => sum + turnCredits(turn.model), 0);
 }
 
-export function creditLabel(credits: number): string {
-	return `${credits} kredit`;
+import { DEFAULT_LANG, type Lang } from "./i18n.ts";
+import { creditAmountLabel } from "./turn-limits.ts";
+
+export function creditLabel(credits: number, lang: Lang = DEFAULT_LANG): string {
+	return creditAmountLabel(credits, lang);
 }
 
 /** Model-picker badge: the credit price of one reply on this model. */
-export function creditRateLabel(model: string | undefined): string {
-	return `${turnCredits(model)} kredit/balasan`;
+export function creditRateLabel(model: string | undefined, lang: Lang = DEFAULT_LANG): string {
+	const n = turnCredits(model);
+	return lang === "en" ? `${n} ${n === 1 ? "credit" : "credits"}/reply` : `${n} kredit/balasan`;
 }

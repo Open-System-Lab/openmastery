@@ -13,7 +13,7 @@ describe("TurnCounterPill", () => {
 		const html = renderToStaticMarkup(<TurnCounterPill role="host" usage={usage} />);
 		assert.match(html, /data-testid="turn-pill"/);
 		assert.match(html, /data-tone="normal"/);
-		assert.match(html, /Sisa kuota gratis sesi 13\/20/);
+		assert.match(html, /Giliran sesi ini: 13\/20/);
 		assert.match(html, /aria-label="kuota gratis 37 dari 60 pekan ini · sesi 13 dari 20 · reset Senin 00\.00 WIB"/);
 	});
 	it("host amber and red tones from the same usage object", () => {

@@ -16,15 +16,19 @@ describe("credit rate card", () => {
 			assert.deepEqual(turnCreditRate(model), { credits: 1, tier: "cheap" });
 			assert.equal(turnCredits(model), 1, `${String(model)} bills min 1 kredit`);
 			assert.equal(creditRateLabel(model), "1 kredit/balasan");
+			assert.equal(creditRateLabel(model, "en"), "1 credit/reply");
 		}
 		assert.equal(sessionCredits([turn("custom:cheap", "a"), turn("custom:deepseek/deepseek-v4.1-flash-1214", "b")]), 2);
 		assert.equal(creditLabel(13), "13 kredit");
+		assert.equal(creditLabel(2, "en"), "2 credits");
+		assert.equal(creditLabel(1, "en"), "1 credit");
 	});
 
 	it("host turn pill counts the same unit one per reply, so its session total equals the stats credits", () => {
 		const turns = [turn("custom:cheap", "a"), turn("custom:deepseek/deepseek-v4.1-flash-1214", "b")];
 		const usage = buildTurnUsage(sessionCredits(turns), sessionCredits(turns), Date.now());
-		assert.equal(turnPillModel(usage)?.text, "Sisa kuota gratis sesi 18/20");
+		assert.equal(turnPillModel(usage)?.text, "Giliran sesi ini: 18/20");
+		assert.equal(turnPillModel(usage, usage.credit, "en")?.text, "Session turns left: 18/20");
 	});
 });
 
@@ -53,5 +57,13 @@ describe("session stats report credits", () => {
 		assert.match(html, /data-testid="stats-cost">13 kredit</);
 		assert.ok(!html.includes("Unpriced"));
 		assert.ok(!html.includes("$"));
+	});
+});
+
+describe("pre-first-turn pill", () => {
+	it("shows 0 kredit / 0 credits instead of a bare dash", () => {
+		const html = renderToStaticMarkup(<StatsBar chatId="new-session" turns={[]} contextTokens={null} />);
+		assert.match(html, /data-testid="stats-cost">0 kredit</);
+		assert.equal(creditLabel(0, "en"), "0 credits");
 	});
 });

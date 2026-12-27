@@ -298,8 +298,8 @@ export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credi
 	const prepaidPart = b.prepaid > 0 ? formatCreditNumber(b.prepaid) : null;
 	const freePart = b.bindingLeft !== null && b.bindingLimit !== null
 		? (en
-			? (b.binding === "session" ? `free session quota ${b.bindingLeft}/${b.bindingLimit}` : `free quota ${b.bindingLeft}/${b.bindingLimit}`)
-			: (b.binding === "session" ? `kuota gratis sesi ${b.bindingLeft}/${b.bindingLimit}` : `kuota gratis ${b.bindingLeft}/${b.bindingLimit}`))
+			? (b.binding === "session" ? `Session turns left: ${b.bindingLeft}/${b.bindingLimit}` : `free quota ${b.bindingLeft}/${b.bindingLimit}`)
+			: (b.binding === "session" ? `Giliran sesi ini: ${b.bindingLeft}/${b.bindingLimit}` : `kuota gratis ${b.bindingLeft}/${b.bindingLimit}`))
 		: null;
 	const text = en
 		? prepaidPart && freePart
@@ -309,7 +309,7 @@ export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credi
 				: freePart ? freePart.charAt(0).toUpperCase() + freePart.slice(1) : ""
 		: prepaidPart && freePart
 			? `Sisa kredit ${prepaidPart} · ${freePart}`
-			: prepaidPart ? `Sisa kredit ${prepaidPart}` : `Sisa ${freePart ?? ""}`;
+			: prepaidPart ? `Sisa kredit ${prepaidPart}` : b.binding === "session" ? freePart ?? "" : `Sisa ${freePart ?? ""}`;
 	const compact = b.prepaid > 0
 		? `${formatCreditNumber(b.prepaid)}${b.bindingLeft !== null ? `·${b.bindingLeft}/${b.bindingLimit}` : ""}`
 		: `${b.bindingLeft}/${b.bindingLimit}`;

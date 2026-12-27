@@ -66,6 +66,10 @@ test("i18n: cookie resolution defaults to Indonesian and honors om_lang", () => 
 });
 
 test("i18n: credit & quota copy switches language; ID copy is byte-identical to the shipped strings", () => {
+	assert.equal(t("id", "dock.submitAnswer"), "Kirim jawaban");
+	assert.equal(t("en", "dock.submitAnswer"), "Submit answer");
+	assert.equal(t("id", "dock.submitHint"), "↵ kirim · ⇧↵ baris baru");
+	assert.equal(t("en", "dock.submitHint"), "↵ submits · ⇧↵ newline");
 	assert.equal(creditAmountLabel(128), "128 kredit");
 	assert.equal(creditAmountLabel(128, "en"), "128 credits");
 	assert.equal(creditAmountLabel(1, "en"), "1 credit");

@@ -1272,14 +1272,14 @@ function QuestionDockForm({
 					)}
 					<div className="flex items-center justify-between gap-2 p-1">
 						<span aria-hidden className={cn("pl-1.5 text-xs text-muted-foreground", !compactionRunning && "coarse:hidden")}>
-								{compactionRunning ? "compacting session…" : "↵ submits · ⇧↵ newline"}
+								{compactionRunning ? "compacting session…" : t("dock.submitHint")}
 						</span>
 						<Button
 							type="submit"
 							disabled={!canSubmit || compactionRunning || preparing}
 							className="ml-auto h-9 rounded-[6px] px-3.5 text-sm font-medium"
 						>
-							Submit answer
+							{t("dock.submitAnswer")}
 						</Button>
 					</div>
 				</div>

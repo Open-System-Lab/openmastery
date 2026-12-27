@@ -187,6 +187,8 @@ export const CHROME = {
 	"dock.resolved": { id: "Selesai ✓ — melanjutkan…", en: "Resolved ✓ — continuing…" },
 	"dock.loadingQuestion": { id: "Memuat pertanyaan…", en: "Loading question…" },
 	"dock.noQuestion": { id: "Belum ada pertanyaan. Pertanyaan baru akan muncul di sini.", en: "No pending question. New questions will appear here." },
+	"dock.submitAnswer": { id: "Kirim jawaban", en: "Submit answer" },
+	"dock.submitHint": { id: "↵ kirim · ⇧↵ baris baru", en: "↵ submits · ⇧↵ newline" },
 	"dock.refreshFailed": { id: "penyegaran gagal", en: "refresh failed" },
 	"dock.authEnded": { id: "Sesi login berakhir — masuk kembali untuk melanjutkan.", en: "Your session ended — sign in again to continue." },
 	"dock.signInAgain": { id: "Masuk kembali", en: "Sign in again" },

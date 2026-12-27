@@ -174,8 +174,8 @@ describe("render smoke tests", () => {
 		assert.match(html, /PEMIKIRANMU/, "labeled as the learner's voice (all caps, owner round 3)");
 		assert.match(html, /Kenapa jawaban ini\? Apa pun yang terlintas/, "placeholder invites, not apologizes (owner, placeholder round 2026-10-07)");
 		assert.ok(!html.includes("optional"), "the field is never called optional");
-		assert.match(html, /Submit answer/, "send becomes Submit answer");
-		assert.match(html, /↵ submits · ⇧↵ newline/, "the standard chord is discoverable (owner round 5)");
+		assert.match(html, /Kirim jawaban/, "send becomes Kirim jawaban");
+		assert.match(html, /↵ kirim · ⇧↵ baris baru/, "the standard chord is discoverable (owner round 5)");
 		// The v1 desync bug: options are buttons with ARIA roles, not native inputs.
 		assert.ok(!html.includes('type="radio"'), "no native radio inputs");
 		assert.ok(html.includes('role="radio"'), "button-based radio role present");
@@ -491,7 +491,7 @@ changed and the final volume must be calculated from the combined gas law.`,
 		// path renders the identical form; this is also the regression pin for it.
 		const html = renderDock({ toolName: "quiz", toolCallId: "t1", input: quizInput as never });
 		assert.ok(html.includes('data-testid="question-dock"'), "the form is the dock's content once expanded");
-		assert.match(html, /Submit answer/);
+		assert.match(html, /Kirim jawaban/);
 	});
 });
 

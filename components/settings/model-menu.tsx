@@ -23,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ModelCatalogEntry } from "@/src/core";
 import { CLAUDE_CODE_PROVIDER, CUSTOM_PROVIDER, creditRateLabel, fuzzyScore, subscriptionLabel, turnCreditRate } from "@/src/core";
 import { formatTokens } from "@/components/usage-format";
+import { useChrome } from "@/components/i18n";
 import { SearchMenuList } from "./search-menu-list";
 
 /** The model dropdown body — fuzzy search + ranked list. `models ===
@@ -60,6 +61,7 @@ export function ModelMenuList({
 	const visionItems = vision
 		? models?.filter((m) => m.input.includes("image") || m.provider === CUSTOM_PROVIDER.id)
 		: models;
+	const { lang } = useChrome();
 	return (
 		<>
 			<SearchMenuList
@@ -80,7 +82,7 @@ export function ModelMenuList({
 					<span className="flex items-center justify-between gap-2">
 						<span className="truncate text-card-foreground">{m.name}</span>
 						<span className="shrink-0 tabular-nums text-muted-foreground" title={m.provider === CLAUDE_CODE_PROVIDER ? "Billing is determined by your Claude Code configuration; OpenMastery does not estimate it." : subscriptionLabel(`${m.provider}:${m.id}`) ? "Subscription connection" : `Kredit per balasan AI · tier ${turnCreditRate(`${m.provider}:${m.id}`).tier}`}>
-							{m.provider === CLAUDE_CODE_PROVIDER ? "CLI billing" : subscriptionLabel(`${m.provider}:${m.id}`) ?? creditRateLabel(`${m.provider}:${m.id}`)}
+							{m.provider === CLAUDE_CODE_PROVIDER ? "CLI billing" : subscriptionLabel(`${m.provider}:${m.id}`) ?? creditRateLabel(`${m.provider}:${m.id}`, lang)}
 						</span>
 					</span>
 					<span className="flex items-center justify-between gap-2 text-muted-foreground">
