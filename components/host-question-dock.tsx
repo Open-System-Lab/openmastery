@@ -59,7 +59,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 	const fetchState = useCallback(async () => {
 		// Polling pauses while the tab is hidden; visibilitychange resumes it.
 		if (document.hidden) return;
-		const fail = (status: number | null, message: string) => {
+		const fail = (status: number | null) => {
 			failStreak.current += 1;
 			if (failStreak.current >= 5) {
 				setRefreshFailed(false);
@@ -68,7 +68,7 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 			}
 			if (!haveState.current || failStreak.current >= 3) {
 				setRefreshFailed(false);
-				setLoadError(status === null ? message : `${message} (${status})`);
+				setLoadError(status === null ? t("dock.loadFailedNetwork") : tf("dock.loadFailed", { status }));
 				setStatus("error");
 				return;
 			}
@@ -90,12 +90,12 @@ export function HostQuestionDock({ chatId, tool }: { chatId: string; tool: strin
 				// Room row is gone: closed or swept. Terminal — stop polling.
 				setStatus("ended");
 			} else {
-				fail(res.status, t("dock.loadFailed"));
+				fail(res.status);
 			}
 		} catch {
-			fail(null, t("dock.loadFailed"));
+			fail(null);
 		}
-	}, [chatId, t]);
+	}, [chatId, t, tf]);
 
 	useEffect(() => {
 		void fetchState();

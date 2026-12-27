@@ -49,10 +49,10 @@ test("session stats shows remaining prepaid + free quota and zero state; Profil 
 		await act(async () => summary().click());
 		const detail = () => host.querySelector('[data-testid="stats-detail"]')!;
 		assert.ok(detail());
-		assert.match(detail().textContent ?? "", /Kredit sesi ini7 kredit/);
+		assert.match(detail().textContent ?? "", /Kredit terpakai sesi ini7/);
 		const remaining = detail().querySelector<HTMLButtonElement>('[data-testid="stats-remaining"]')!;
-		assert.equal(remaining.textContent, "128 kredit");
-		assert.match(detail().textContent ?? "", /Kuota gratis pekan ini42\/60 sisa · reset Senin 00:00 WIB/);
+		assert.equal(remaining.textContent, "sisa 128");
+		assert.match(detail().textContent ?? "", /Kuota gratis pekan ini42\/60 sisa · reset Senin 00\.00 WIB/);
 		assert.match(detail().textContent ?? "", /Kuota gratis sesi ini13\/20 sisa/);
 		assert.equal(detail().querySelector('[data-testid="stats-blocked"]'), null);
 		await act(async () => remaining.click());
@@ -62,29 +62,30 @@ test("session stats shows remaining prepaid + free quota and zero state; Profil 
 		await act(async () => root.render(<InteractionLayersProvider><Fixture usage={buildTurnUsage(23, 20, 0)} credit={0} /></InteractionLayersProvider>));
 		const blocked = host.querySelector('[data-testid="stats-blocked"]');
 		assert.equal(blocked?.textContent, "Kuota gratis sesi ini habis");
-		assert.match(host.querySelector('[data-testid="stats-free-weekly"]')?.textContent ?? "", /37\/60 sisa · reset Senin 00:00 WIB/);
+		assert.match(host.querySelector('[data-testid="stats-free-weekly"]')?.textContent ?? "", /37\/60 sisa · reset Senin 00\.00 WIB/);
 		assert.match(host.querySelector('[data-testid="stats-free-session"]')?.textContent ?? "", /0\/20 sisa/);
-		assert.equal(host.querySelector('[data-testid="stats-remaining"]')?.textContent, "0 kredit");
+		assert.equal(host.querySelector('[data-testid="stats-remaining"]')?.textContent, "sisa 0");
 
 		// Zero state: prepaid 0 and weekly free exhausted → sentence + Beli kredit CTA.
 		await act(async () => root.render(<InteractionLayersProvider><Fixture usage={buildTurnUsage(60, 20, 0)} credit={0} /></InteractionLayersProvider>));
 		const zero = host.querySelector('[data-testid="stats-credit-zero"]')!;
 		assert.ok(zero);
-		assert.match(zero.textContent ?? "", /Kredit habis\. Kuota gratis berikutnya hari Senin\./);
+		assert.match(zero.textContent ?? "", /Kredit habis\. Kuota gratis mingguan kembali Senin 00\.00 WIB\./);
 		assert.equal(zero.querySelector('[data-testid="profil-buy"]')?.textContent, "Beli kredit");
 
 		// Profil row splits the buckets: free quota (weekly left/limit) + prepaid balance.
 		await act(async () => root.render(<ProfilSection />));
 		await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-		assert.equal(host.querySelector('[data-testid="profil-free-credit-value"]')?.textContent, "42/60");
-		assert.equal(host.querySelector('[data-testid="profil-credit-value"]')?.textContent, "128 kredit");
-		assert.match(host.textContent ?? "", /20 per sesi · reset Senin 00:00 WIB/);
+		assert.equal(host.querySelector('[data-testid="profil-free-credit-value"]')?.textContent, "sisa 42 dari 60");
+		assert.equal(host.querySelector('[data-testid="profil-credit-value"]')?.textContent, "128");
+		assert.match(host.textContent ?? "", /\(reset Senin 00\.00 WIB\)/);
+		assert.match(host.textContent ?? "", /\(tidak kedaluwarsa\)/);
 		accountCredits = 0;
 		await act(async () => root.render(<ProfilSection key="reload" />));
 		await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
-		assert.equal(host.querySelector('[data-testid="profil-free-credit-value"]')?.textContent, "0/60");
-		assert.equal(host.querySelector('[data-testid="profil-credit-value"]')?.textContent, "0 kredit");
-		assert.match(host.querySelector('[data-testid="profil-credit-zero"]')?.textContent ?? "", /Kredit habis\. Kuota gratis berikutnya hari Senin\./);
+		assert.equal(host.querySelector('[data-testid="profil-free-credit-value"]')?.textContent, "sisa 0 dari 60");
+		assert.equal(host.querySelector('[data-testid="profil-credit-value"]')?.textContent, "0");
+		assert.match(host.querySelector('[data-testid="profil-credit-zero"]')?.textContent ?? "", /Kredit habis\. Kuota gratis mingguan kembali Senin 00\.00 WIB\./);
 		assert.equal(host.querySelector('[data-testid="profil-buy"]')?.textContent, "Beli kredit");
 	} finally {
 		await act(async () => root.unmount()); host.remove(); globalThis.fetch = originalFetch;

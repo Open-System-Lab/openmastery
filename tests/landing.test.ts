@@ -24,7 +24,7 @@ describe("public landing + pricing list", () => {
 	it("pricing list renders every plan from plans.ts (no invented prices)", () => {
 		const list = readFileSync(new URL("../components/pricing-list.tsx", import.meta.url), "utf8");
 		assert.match(list, /PLANS\.map/);
-		assert.match(list, /PRICE_TABLE_COPY/);
+		assert.match(list, /priceTableCopy/);
 		assert.deepEqual(
 			PLANS.map((p) => [p.id, p.name, p.priceLabel, p.turns]),
 			[["free", "Gratis", "Rp 0", null], ["paket1", "Paket 100", "Rp 19.000", 100], ["paket2", "Paket 300", "Rp 49.000", 300], ["paket3", "Paket 700", "Rp 99.000", 700]],

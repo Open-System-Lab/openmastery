@@ -77,7 +77,7 @@ test("Providers is the first/default page; General closes the native group befor
  const ids = [...html.matchAll(/data-testid="settings-nav-([^"]+)"/g)].map((m) => m[1]);
  assert.deepEqual(ids, ["profil", "keys", "agent", "appearance", "graph", "keyboard", "general", "plugin", "core-plugins", "plugins"]);
  assert.match(html, /settings-nav-keys[^>]*aria-current="true"/);
- assert.equal(parseHTML(html).document.querySelector('[data-testid="settings-nav-keys"]')?.textContent, "Providers");
+ assert.equal(parseHTML(html).document.querySelector('[data-testid="settings-nav-keys"]')?.textContent, "Provider");
 });
 
 test("Providers has five ordered sections including External CLI; unknown variables stay masked/read-only at the end of Model API keys", async () => {

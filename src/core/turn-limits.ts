@@ -11,7 +11,7 @@ export const TURN_LIMITS = {
 	perSession: 20,
 	// Weekly reset is Monday 00:00 WIB (UTC+7, no DST).
 	tzOffsetMinutes: 7 * 60,
-	resetLabel: "Senin 00:00 WIB",
+	resetLabel: "Senin 00.00 WIB",
 } as const;
 
 /** Localized reset label for UI chrome; Indonesian keeps TURN_LIMITS.resetLabel. */
@@ -95,7 +95,10 @@ export function freePlanCopy(lang: Lang = DEFAULT_LANG): string {
 
 /** Marketing §2 writes the reset as "Senin, 00.00 WIB"; derived from resetLabel. */
 function resetCopy(lang: Lang): string {
-	return resetLabel(lang).replace(/^(\S+) (\d{2}):(\d{2})/, "$1, $2.$3");
+	const label = resetLabel(lang);
+	const sep = label.indexOf(" ");
+	const rest = sep < 0 ? label : label.slice(sep + 1);
+	return `${label.slice(0, sep < 0 ? label.length : sep)}, ${lang === "en" ? rest : rest.replace(":", ".")}`;
 }
 
 /** In-room turn wall copy with the live counters (60/60, 20/20) — marketing
@@ -114,8 +117,14 @@ export function turnWallCopy(usage: TurnQuota, lang: Lang = DEFAULT_LANG): TurnW
 			};
 	}
 	return lang === "en"
-		? { title: `This session is at ${usage.session.used} credits`, body: "Start a new session, or buy credits." }
-		: { title: `Sesi ini sudah ${usage.session.used} kredit`, body: "Mulai sesi baru, atau isi kredit." };
+		? {
+			title: `This session is at ${usage.session.used} credits`,
+			body: "Start a new session, or use prepaid credits to continue this one.",
+		}
+		: {
+			title: `Kuota gratis sesi ini habis (${usage.session.used}/${usage.session.limit})`,
+			body: "Mulai sesi baru, atau pakai kredit prabayar untuk lanjut di sesi ini.",
+		};
 }
 
 /** Prepaid credit balance carried on the /api/limits?chatId= payload (usage.credit). */
@@ -136,13 +145,13 @@ export function creditAmountLabel(n: number, lang: Lang = DEFAULT_LANG): string 
 	return `${formatCreditNumber(n)} kredit`;
 }
 
-const RESET_DAY = TURN_LIMITS.resetLabel.split(" ")[0];
-
-/** Zero-state sentence: prepaid 0 and the weekly free quota used up. */
-export const CREDIT_ZERO_COPY = `Kredit habis. Kuota gratis berikutnya hari ${RESET_DAY}.`;
+/** Zero state: prepaid 0 and the weekly free quota exhausted. */
+export const CREDIT_ZERO_COPY = `Kredit habis. Kuota gratis mingguan kembali ${TURN_LIMITS.resetLabel}.`;
 
 export function creditZeroCopy(lang: Lang = DEFAULT_LANG): string {
-	return lang === "en" ? "Out of credits. The next free quota resets Monday." : CREDIT_ZERO_COPY;
+	return lang === "en"
+		? "Out of credits. The weekly free quota returns Monday 00:00 WIB."
+		: CREDIT_ZERO_COPY;
 }
 
 /** Free-quota rule line (per-session cap + weekly reset). */
@@ -243,7 +252,9 @@ export function blockedScopeLabel(usage: TurnQuota, lang: Lang = DEFAULT_LANG): 
 export function freeQuotaShortLabel(usage: TurnQuota, credit: TurnCredit = usage.credit, lang: Lang = DEFAULT_LANG): string {
 	const b = creditBalanceView(usage, credit);
 	if (b.weeklyLimit === null) return lang === "en" ? "Unlimited" : "Tak terbatas";
-	return `${b.weeklyLeft}/${b.weeklyLimit}`;
+	return lang === "en"
+		? `${b.weeklyLeft} of ${b.weeklyLimit} left`
+		: `sisa ${b.weeklyLeft} dari ${b.weeklyLimit}`;
 }
 
 export interface TurnPillModel {
@@ -266,7 +277,6 @@ export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credi
 	const unlimitedFree = b.weeklyLimit === null && b.sessionLimit === null;
 	if (unlimitedFree && b.prepaid === 0) return null;
 	const en = lang === "en";
-	const free = freeRemainingLabel(b, lang);
 	const breakdown = [
 		b.prepaid > 0 ? `${en ? "Prepaid credits" : "Kredit prabayar"} ${creditAmountLabel(b.prepaid, lang)}` : null,
 		b.weeklyLimit !== null ? (en ? `free quota ${b.weeklyLeft} of ${b.weeklyLimit} this week` : `kuota gratis ${b.weeklyLeft} dari ${b.weeklyLimit} pekan ini`) : null,
@@ -285,11 +295,21 @@ export function turnPillModel(usage: TurnQuota, credit: TurnCredit = usage.credi
 	const nearFree = (b.weeklyLimit !== null && usage.weekly.used / b.weeklyLimit >= 0.8)
 		|| (b.sessionLimit !== null && usage.session.used / b.sessionLimit >= 0.8);
 	const tone: TurnPillModel["tone"] = b.low ? "amber" : b.prepaid === 0 && nearFree ? "amber" : "normal";
-	const prepaidPart = b.prepaid > 0 ? creditAmountLabel(b.prepaid, lang) : null;
-	const left = en ? "Left" : "Sisa";
-	const text = prepaidPart && free
-		? `${left}: ${prepaidPart} · ${free}`
-		: prepaidPart ? `${left}: ${prepaidPart}` : `${left}: ${free}`;
+	const prepaidPart = b.prepaid > 0 ? formatCreditNumber(b.prepaid) : null;
+	const freePart = b.bindingLeft !== null && b.bindingLimit !== null
+		? (en
+			? (b.binding === "session" ? `free session quota ${b.bindingLeft}/${b.bindingLimit}` : `free quota ${b.bindingLeft}/${b.bindingLimit}`)
+			: (b.binding === "session" ? `kuota gratis sesi ${b.bindingLeft}/${b.bindingLimit}` : `kuota gratis ${b.bindingLeft}/${b.bindingLimit}`))
+		: null;
+	const text = en
+		? prepaidPart && freePart
+			? `${prepaidPart} ${b.prepaid === 1 ? "credit" : "credits"} left · ${freePart}`
+			: prepaidPart
+				? `${prepaidPart} ${b.prepaid === 1 ? "credit" : "credits"} left`
+				: freePart ? freePart.charAt(0).toUpperCase() + freePart.slice(1) : ""
+		: prepaidPart && freePart
+			? `Sisa kredit ${prepaidPart} · ${freePart}`
+			: prepaidPart ? `Sisa kredit ${prepaidPart}` : `Sisa ${freePart ?? ""}`;
 	const compact = b.prepaid > 0
 		? `${formatCreditNumber(b.prepaid)}${b.bindingLeft !== null ? `·${b.bindingLeft}/${b.bindingLimit}` : ""}`
 		: `${b.bindingLeft}/${b.bindingLimit}`;

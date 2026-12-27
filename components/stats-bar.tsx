@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { CLAUDE_CODE_PROVIDER, DICTATION_COPY, blockedScopeLabel, creditAmountLabel, creditBalanceView, creditLabel, creditZeroCopy, resetLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnCredit, type TurnQuota, type TurnUsage } from "@/src/core";
+import { CLAUDE_CODE_PROVIDER, blockedScopeLabel, creditBalanceView, creditLabel, creditZeroCopy, formatCreditNumber, resetLabel, sessionCacheHitRate, sessionCredits, subscriptionLabels, turnCredits, type cliContextWindowOf, type SessionPricing, type TurnCredit, type TurnQuota, type TurnUsage } from "@/src/core";
 import { formatTokens, prettyModel } from "@/components/usage-format";
 import { ModelControl, catalogLimits, useModelCatalog } from "@/components/model-picker";
 import { usePopoverDismiss } from "@/components/popover-dismiss";
@@ -98,7 +98,7 @@ export function StatsBar({
 	// In a session with usage, the meter renders /api/limits as-is (server
 	// truth); the turns fold only stands in when no usage payload exists.
 	const creditsLabel = turns.length > 0 ? creditLabel(sessionCredits(turns)) : "—";
-	const sessionCreditsLabel = usage ? creditLabel(usage.session.used) : creditsLabel;
+	const sessionCreditsLabel = usage ? String(usage.session.used) : creditLabel(sessionCredits(turns));
 	const [selectedModel, setSelectedModel] = useState<string | undefined>();
 	const modelChanged = useCallback((model: string | undefined) => {
 		setSelectedModel(model);
@@ -202,7 +202,7 @@ export function StatsBar({
 												onClick={() => settings.open("profil")}
 												className="tabular-nums text-card-foreground underline underline-offset-2 hover:text-foreground"
 											>
-												{creditAmountLabel(balance.prepaid, lang)}
+												{lang === "en" ? `${formatCreditNumber(balance.prepaid)} left` : `sisa ${formatCreditNumber(balance.prepaid)}`}
 											</button>
 										</div>
 										{balance.weeklyLimit !== null && balance.weeklyLeft !== null && (
@@ -231,7 +231,7 @@ export function StatsBar({
 							)}
 							<div data-testid="stats-dictation-rate" className="flex justify-between gap-2">
 								<span>{t("stats.dictation")}</span>
-								<span className="tabular-nums text-card-foreground">{DICTATION_COPY.cost}</span>
+								<span className="tabular-nums text-card-foreground">{t("stats.dictationRate")}</span>
 							</div>
 							{providers.includes("ChatGPT") && <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer" className="underline underline-offset-2">{t("stats.manageChatgpt")}</a>}
 						</div>

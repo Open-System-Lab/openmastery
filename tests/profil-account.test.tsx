@@ -55,7 +55,7 @@ test("Profil section renders identity rows, Beli kredit, legal links and Keluar"
 	assert.match(html, /data-testid="profil-free-credit"/);
 	assert.match(html, /Kuota gratis/);
 	assert.match(html, /Kredit prabayar/);
-	assert.match(html, /20 per sesi · reset Senin 00:00 WIB/);
+	assert.match(html, /\(reset Senin 00\.00 WIB\)/);
 	assert.match(html, /data-testid="profil-legal"/);
 	assert.match(html, /href="\/privasi"/);
 	assert.match(html, /href="\/ketentuan"/);

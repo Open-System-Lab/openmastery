@@ -24,7 +24,7 @@ describe("credit rate card", () => {
 	it("host turn pill counts the same unit one per reply, so its session total equals the stats credits", () => {
 		const turns = [turn("custom:cheap", "a"), turn("custom:deepseek/deepseek-v4.1-flash-1214", "b")];
 		const usage = buildTurnUsage(sessionCredits(turns), sessionCredits(turns), Date.now());
-		assert.equal(turnPillModel(usage)?.text, "Sisa: 18/20 sesi gratis");
+		assert.equal(turnPillModel(usage)?.text, "Sisa kuota gratis sesi 18/20");
 	});
 });
 

@@ -48,8 +48,8 @@ test("i18n: Indonesian stays the default and keeps the pinned copy", () => {
 	assert.equal(t("en", "profil.buyCredit"), "Buy credits");
 	assert.equal(t("id", "billing.title"), "Paket");
 	assert.equal(t("en", "billing.title"), "Plans");
-	assert.equal(t("id", "dock.noQuestion"), "Belum ada pertanyaan");
-	assert.equal(t("en", "dock.noQuestion"), "No pending question");
+	assert.equal(t("id", "dock.noQuestion"), "Belum ada pertanyaan. Pertanyaan baru akan muncul di sini.");
+	assert.equal(t("en", "dock.noQuestion"), "No pending question. New questions will appear here.");
 	assert.equal(t("id", "dock.collapse"), "Lipat ▴");
 	assert.equal(t("en", "dock.collapse"), "Collapse ▴");
 	assert.equal(t("id", "dock.revealContinue"), "Tampilkan & lanjut");
@@ -69,9 +69,9 @@ test("i18n: credit & quota copy switches language; ID copy is byte-identical to 
 	assert.equal(creditAmountLabel(128), "128 kredit");
 	assert.equal(creditAmountLabel(128, "en"), "128 credits");
 	assert.equal(creditAmountLabel(1, "en"), "1 credit");
-	assert.equal(creditZeroCopy(), "Kredit habis. Kuota gratis berikutnya hari Senin.");
+	assert.equal(creditZeroCopy(), "Kredit habis. Kuota gratis mingguan kembali Senin 00.00 WIB.");
 	assert.match(creditZeroCopy("en"), /^Out of credits\./);
-	assert.equal(freeRuleCopy(), "20 per sesi · reset Senin 00:00 WIB");
+	assert.equal(freeRuleCopy(), "20 per sesi · reset Senin 00.00 WIB");
 	assert.equal(freeRuleCopy("en"), "20 per session · resets Monday 00:00 WIB");
 	assert.equal(freePlanCopy(), FREE_PLAN_COPY);
 	assert.match(freePlanCopy("en"), /^Free: 60 AI credits\/week/);
@@ -89,8 +89,8 @@ test("i18n: credit & quota copy switches language; ID copy is byte-identical to 
 	assert.equal(creditBalanceLabel(usage, usage.credit, "en"), "128 prepaid credits · 10/60 free");
 	assert.equal(freeQuotaShortLabel({ ...usage, weekly: { used: 0, limit: null }, weeklyLeft: null }), "Tak terbatas");
 	assert.equal(freeQuotaShortLabel({ ...usage, weekly: { used: 0, limit: null }, weeklyLeft: null }, usage.credit, "en"), "Unlimited");
-	assert.equal(turnPillModel(usage)?.text, "Sisa: 128 kredit · 10/60 gratis");
-	assert.equal(turnPillModel(usage, usage.credit, "en")?.text, "Left: 128 credits · 10/60 free");
+	assert.equal(turnPillModel(usage)?.text, "Sisa kredit 128 · kuota gratis 10/60");
+	assert.equal(turnPillModel(usage, usage.credit, "en")?.text, "128 credits left · free quota 10/60");
 
 	const blocked = { ...usage, blocked: "week" as const };
 	assert.match(turnWallCopy(blocked)!.title, /^Kredit minggu ini habis \(10\/60\)$/);

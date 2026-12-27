@@ -277,8 +277,8 @@ test("free caps block at 60/wk and 20/session with clear error; credits unblock 
 	assert.match(wall.title, /Kredit minggu ini habis \(60\/60\)/);
 	assert.match(wall.body, /Kembali Senin, 00\.00 WIB — atau isi kredit untuk lanjut sekarang\./);
 	const sessWall = turnWallCopy(buildTurnUsage(0, 20, NOW))!;
-	assert.match(sessWall.title, /Sesi ini sudah 20 kredit/);
-	assert.match(sessWall.body, /Mulai sesi baru, atau isi kredit\./);
+	assert.match(sessWall.title, /Kuota gratis sesi ini habis \(20\/20\)/);
+	assert.match(sessWall.body, /Mulai sesi baru, atau pakai kredit prabayar untuk lanjut di sesi ini\./);
 
 	// Buying credits (webhook grant) takes effect on the very next request — no cache.
 	grantCredits(hostId, 3, "pack", "OM-ACCEPT-1", NOW + 5001);

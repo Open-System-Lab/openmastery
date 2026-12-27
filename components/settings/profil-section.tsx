@@ -10,7 +10,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
 import { useChrome } from "@/components/i18n";
-import { creditBalanceView, creditZeroCopy, creditAmountLabel, freeQuotaShortLabel, freeRuleCopy, isLang, type TurnQuota } from "@/src/core";
+import { creditBalanceView, formatCreditNumber, creditZeroCopy, freeQuotaShortLabel, isLang, resetLabel, type TurnQuota } from "@/src/core";
 import { SettingsRow, SettingsSegmentedControl } from "./controls.tsx";
 
 const LANG_OPTIONS = [
@@ -43,7 +43,7 @@ export function BuyCreditCta({ checkoutReady, onNavigate }: { checkoutReady: boo
 }
 
 export function ProfilSection({ onCloseSettings }: { onCloseSettings?: () => void } = {}) {
-	const { lang, setLang, t } = useChrome();
+	const { lang, setLang, t, tf } = useChrome();
 	const [account, setAccount] = useState<AccountInfo | null>(null);
 	const [error, setError] = useState(false);
 	useEffect(() => {
@@ -92,15 +92,15 @@ export function ProfilSection({ onCloseSettings }: { onCloseSettings?: () => voi
 						onChange={(next) => { if (isLang(next)) setLang(next); }}
 					/>
 				</SettingsRow>
-				<SettingsRow label={t("profil.freeQuota")} hint={unlimitedFree ? undefined : freeRuleCopy(lang)} testid="profil-free-credit">
+				<SettingsRow label={t("profil.freeQuota")} hint={unlimitedFree ? undefined : tf("profil.freeResetHint", { reset: resetLabel(lang) })} testid="profil-free-credit">
 					<span data-testid="profil-free-credit-value" className="font-ui text-sm tabular-nums">
 						{pending ? t("profil.loading") : account?.usage ? freeQuotaShortLabel(account.usage, account.credits, lang) : "—"}
 					</span>
 				</SettingsRow>
-				<SettingsRow label={t("profil.prepaidCredit")} testid="profil-credit">
+				<SettingsRow label={t("profil.prepaidCredit")} hint={t("profil.prepaidNeverExpires")} testid="profil-credit">
 					<span className="flex items-center gap-3">
 						<span data-testid="profil-credit-value" className="font-ui text-sm tabular-nums">
-							{pending ? t("profil.loading") : creditAmountLabel(account?.credits ?? 0, lang)}
+							{pending ? t("profil.loading") : formatCreditNumber(account?.credits ?? 0)}
 						</span>
 						{pending ? (
 							<span className="text-xs text-muted-foreground/70">{t("profil.buyCredit")}</span>
