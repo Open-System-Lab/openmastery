@@ -17,6 +17,7 @@ const { GET } = await import("../app/api/account/route.ts");
 const { SettingsDialogBody } = await import("../components/settings/settings-dialog.tsx");
 const profil = await import("../components/settings/profil-section.tsx");
 const { renderToStaticMarkup } = await import("react-dom/server");
+const { BillingHeader, PricingList } = await import("../components/pricing-list.tsx");
 
 const cookieHeader = (value: string) => `kuis2_host=${encodeURIComponent(value)}`;
 
@@ -30,12 +31,16 @@ test("/api/account is host-gated and returns name/email/credits", async () => {
 	const cookie = cookieHeader(makeHostCookieValue(created.host.id, Date.now(), 0));
 	const res = await GET(new Request("https://openmastery.app/api/account", { headers: { cookie } }));
 	assert.equal(res.status, 200);
-	const body = (await res.json()) as { email: string; displayName: string; role: string; credits: number; checkoutReady: boolean };
+	const body = (await res.json()) as { email: string; displayName: string; role: string; credits: number; checkoutReady: boolean; usage: { weekly: { used: number; limit: number | null }; credit: number; resetsAt: number } };
 	assert.equal(body.email, "profil@example.com");
 	assert.equal(body.displayName, "Fitra Fep");
 	assert.equal(body.credits, 0);
 	assert.equal(typeof body.role, "string");
 	assert.equal(typeof body.checkoutReady, "boolean");
+	assert.equal(body.usage.weekly.limit, 60);
+	assert.equal(body.usage.weekly.used, 0);
+	assert.equal(body.usage.credit, 0);
+	assert.equal(typeof body.usage.resetsAt, "number");
 });
 
 test("Profil section renders identity rows, Beli kredit, legal links and Keluar", () => {
@@ -45,6 +50,10 @@ test("Profil section renders identity rows, Beli kredit, legal links and Keluar"
 	assert.match(html, /data-testid="profil-name"/);
 	assert.match(html, /data-testid="profil-email"/);
 	assert.match(html, /data-testid="profil-credit"/);
+	assert.match(html, /data-testid="profil-free-credit"/);
+	assert.match(html, /Kuota gratis/);
+	assert.match(html, /Kredit prabayar/);
+	assert.match(html, /20 per sesi · reset Senin 00:00 WIB/);
 	assert.match(html, /data-testid="profil-legal"/);
 	assert.match(html, /href="\/privasi"/);
 	assert.match(html, /href="\/ketentuan"/);
@@ -175,4 +184,19 @@ test("POST /api/account/delete deletes the host's rows, retains anonymised paid 
 	// Anonymous caller is rejected.
 	const anonPost = await POST(new Request(url, { method: "POST", body: JSON.stringify({ confirm: "HAPUS" }) }));
 	assert.equal(anonPost.status, 401);
+});
+
+test("billing pages hide Masuk for logged-in hosts, keep it for visitors, and show credit packs", () => {
+	const authedHeader = renderToStaticMarkup(<BillingHeader authed />);
+	assert.doesNotMatch(authedHeader, />Masuk</);
+	assert.doesNotMatch(authedHeader, /href="\/login"/);
+	const anonHeader = renderToStaticMarkup(<BillingHeader authed={false} />);
+	assert.match(anonHeader, /href="\/login"[^>]*>Masuk</);
+
+	const authedList = renderToStaticMarkup(<PricingList authed checkoutReady={false} />);
+	assert.doesNotMatch(authedList, /Masuk dengan Google/);
+	assert.match(authedList, /Paket 100/);
+	assert.match(authedList, /Checkout belum aktif/);
+	const anonList = renderToStaticMarkup(<PricingList authed={false} checkoutReady={false} />);
+	assert.match(anonList, /Masuk dengan Google untuk membeli paket kredit/);
 });

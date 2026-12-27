@@ -507,7 +507,7 @@ export function SettingsDialogBody({
 							: selected === "plugin" ? <HostPluginsSection />
 							: active === "profil" ? (
 								<SettingsSection title="Profil" testid="section-profil">
-									<ProfilSection />
+									<ProfilSection onCloseSettings={onClose} />
 								</SettingsSection>
 							) : record === undefined ? (
 						<p className="px-6 py-5 text-xs text-muted-foreground/70">

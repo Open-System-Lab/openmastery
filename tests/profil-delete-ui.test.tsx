@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import type { Root } from "react-dom/client";
 import { parseHTML } from "linkedom";
-import { DeleteAccountZone } from "../components/settings/profil-section.tsx";
+import { BuyCreditCta, DeleteAccountZone } from "../components/settings/profil-section.tsx";
 
 const dom = parseHTML("<html><body></body></html>");
 Object.assign(globalThis, {
@@ -82,4 +82,16 @@ test("Hapus akun requires the typed HAPUS confirmation and posts only then", asy
 
 	await click(byTest("profil-delete-cancel"));
 	assert.equal(byTest("profil-delete-confirm"), null, "cancel closes the confirm block");
+});
+
+test("Beli kredit closes the Settings dialog when navigating to /harga", async () => {
+	let closed = 0;
+	host = document.createElement("div") as unknown as HTMLDivElement;
+	document.body.append(host);
+	root = createRoot(host);
+	await act(async () => root!.render(React.createElement(BuyCreditCta, { checkoutReady: true, onNavigate: () => { closed++; } })));
+	const link = byTest("profil-buy") as HTMLAnchorElement;
+	assert.equal(link.getAttribute("href"), "/harga");
+	await click(link);
+	assert.equal(closed, 1, "onClose fires before navigating to billing");
 });

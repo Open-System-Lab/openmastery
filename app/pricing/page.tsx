@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { headers } from "next/headers";
 import { LegalFooter } from "@/components/legal-footer";
-import { PricingList } from "@/components/pricing-list";
+import { BillingHeader, PricingList } from "@/components/pricing-list";
 import { dokuConfig, dokuReady, hostIdFromCookieHeader } from "@/src/server";
 
 export const metadata: Metadata = { title: "Paket — OpenMastery" };
@@ -14,10 +13,7 @@ export default async function PricingPage() {
 	const authed = !!cookie && !!hostIdFromCookieHeader(cookie);
 	return (
 		<main className="mx-auto min-h-dvh w-full max-w-3xl bg-background px-5 py-10 text-foreground sm:px-6">
-			<div className="flex items-center justify-between gap-4">
-				<Link href="/" className="font-title text-lg lowercase tracking-tight">openmastery</Link>
-				<Link href="/login" className="rounded-md border border-border px-3 py-1.5 text-sm">Masuk</Link>
-			</div>
+			<BillingHeader authed={authed} />
 			<h1 className="mt-10 font-title text-3xl tracking-tight">Paket</h1>
 			<p className="mt-2 max-w-2xl text-sm text-muted-foreground">
 				Kredit prabayar untuk balasan AI dan Dictation. Kuota gratis mingguan tetap berlaku tanpa membeli paket.

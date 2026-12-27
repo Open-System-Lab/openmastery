@@ -1,5 +1,16 @@
+import Link from "next/link";
 import { CheckoutButton } from "@/components/price-table";
 import { PLANS, PRICE_TABLE_COPY } from "@/src/core";
+
+/** Billing-page header: logged-in hosts never see the "Masuk" button. */
+export function BillingHeader({ authed }: { authed: boolean }) {
+	return (
+		<div className="flex items-center justify-between gap-4">
+			<Link href="/" className="font-title text-lg lowercase tracking-tight">openmastery</Link>
+			{!authed && <Link href="/login" className="rounded-md border border-border px-3 py-1.5 text-sm">Masuk</Link>}
+		</div>
+	);
+}
 
 /** Server-rendered prepaid credit-pack list (src/core/plans.ts is the one
  * source: Gratis / Paket 100 / Paket 300 / Paket 700, no Sekolah tier).
