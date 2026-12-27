@@ -60,7 +60,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 		await act(async () => summary().click());
 		const detail = statsDetail()!;
 		assert.equal(cacheRow()?.textContent, "Tingkat cache hit90.0%");
-		assert.equal(detail.querySelector('[data-testid="stats-dictation-rate"]')?.textContent, "Dictation1 menit = 2 kredit", "dictation rate lives in the stats card");
+		assert.equal(detail.querySelector('[data-testid="stats-dictation-rate"]')?.textContent, "Dictation2 kredit/menit", "dictation rate lives in the stats card (marketing final copy)");
 		assert(!detail.textContent?.includes("Unpriced turns"));
 		assert(!detail.textContent?.includes("Total cost"));
 		assert(detail.contains(cacheRow()));
@@ -68,7 +68,7 @@ test("cache hit rate appears only inside expanded session stats, follows the ses
 		await act(async () => cacheRow()!.dispatchEvent(new dom.window.Event("pointerdown", { bubbles: true })));
 		assert.equal(statsDetail(), detail, "pointerdown inside the portaled panel stays open");
 		const labels = [...detail.querySelectorAll(".flex.justify-between > span:first-child")].map((el) => el.textContent);
-		assert.deepEqual(labels.slice(0, 3), ["Konteks (panggilan terakhir)", "Kredit sesi ini", "Tingkat cache hit"]);
+		assert.deepEqual(labels.slice(0, 3), ["Konteks (panggilan terakhir)", "Kredit terpakai sesi ini", "Tingkat cache hit"]);
 		assert.equal(summary().textContent, collapsedSummary);
 
 		// A view may open asynchronously with no outside pointerdown. It must
