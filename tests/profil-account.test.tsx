@@ -31,16 +31,12 @@ test("/api/account is host-gated and returns name/email/credits", async () => {
 	const cookie = cookieHeader(makeHostCookieValue(created.host.id, Date.now(), 0));
 	const res = await GET(new Request("https://openmastery.app/api/account", { headers: { cookie } }));
 	assert.equal(res.status, 200);
-	const body = (await res.json()) as { email: string; displayName: string; role: string; credits: number; checkoutReady: boolean; usage: { weekly: { used: number; limit: number | null }; credit: number; resetsAt: number } };
+	const body = (await res.json()) as { email: string; displayName: string; role: string; credits: number; checkoutReady: boolean };
 	assert.equal(body.email, "profil@example.com");
 	assert.equal(body.displayName, "Fitra Fep");
 	assert.equal(body.credits, 0);
 	assert.equal(typeof body.role, "string");
 	assert.equal(typeof body.checkoutReady, "boolean");
-	assert.equal(body.usage.weekly.limit, 60);
-	assert.equal(body.usage.weekly.used, 0);
-	assert.equal(body.usage.credit, 0);
-	assert.equal(typeof body.usage.resetsAt, "number");
 });
 
 test("Profil section renders identity rows, Beli kredit, legal links and Keluar", () => {
@@ -50,10 +46,6 @@ test("Profil section renders identity rows, Beli kredit, legal links and Keluar"
 	assert.match(html, /data-testid="profil-name"/);
 	assert.match(html, /data-testid="profil-email"/);
 	assert.match(html, /data-testid="profil-credit"/);
-	assert.match(html, /data-testid="profil-free-credit"/);
-	assert.match(html, /Kuota gratis/);
-	assert.match(html, /Kredit prabayar/);
-	assert.match(html, /20 per sesi · reset Senin 00:00 WIB/);
 	assert.match(html, /data-testid="profil-legal"/);
 	assert.match(html, /href="\/privasi"/);
 	assert.match(html, /href="\/ketentuan"/);

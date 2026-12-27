@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Button } from "@/components/ui/button";
-import { CREDIT_ZERO_COPY, FREE_RULE_COPY, creditBalanceView, creditAmountLabel, freeQuotaShortLabel, type TurnQuota } from "@/src/core";
 import { SettingsRow } from "./controls.tsx";
 
 interface AccountInfo {
@@ -18,7 +17,6 @@ interface AccountInfo {
 	role: string;
 	credits: number;
 	checkoutReady: boolean;
-	usage?: TurnQuota;
 }
 
 /** The buy-credit CTA: a real link once QRIS checkout is configured, a quiet
@@ -49,8 +47,6 @@ export function ProfilSection({ onCloseSettings }: { onCloseSettings?: () => voi
 	const pending = account === null && !error;
 	const initial = (account?.displayName || account?.email || "?").trim().charAt(0).toUpperCase();
 	const plan = account?.role === "admin" ? "Admin" : "Gratis";
-	const balance = account?.usage ? creditBalanceView(account.usage, account.credits) : null;
-	const unlimitedFree = balance?.weeklyLimit === null;
 	return (
 		<div className="flex flex-col gap-4">
 			{error && (
@@ -75,15 +71,10 @@ export function ProfilSection({ onCloseSettings }: { onCloseSettings?: () => voi
 				<SettingsRow label="Paket" testid="profil-plan">
 					<span data-testid="profil-plan-value" className="font-ui text-sm">{pending ? "Memuat…" : plan}</span>
 				</SettingsRow>
-				<SettingsRow label="Kuota gratis" hint={unlimitedFree ? undefined : FREE_RULE_COPY} testid="profil-free-credit">
-					<span data-testid="profil-free-credit-value" className="font-ui text-sm tabular-nums">
-						{pending ? "Memuat…" : account?.usage ? freeQuotaShortLabel(account.usage, account.credits) : "—"}
-					</span>
-				</SettingsRow>
-				<SettingsRow label="Kredit prabayar" testid="profil-credit">
+				<SettingsRow label="Sisa kredit" testid="profil-credit">
 					<span className="flex items-center gap-3">
 						<span data-testid="profil-credit-value" className="font-ui text-sm tabular-nums">
-							{pending ? "Memuat…" : creditAmountLabel(account?.credits ?? 0)}
+							{pending ? "Memuat…" : `${account?.credits ?? 0} kredit`}
 						</span>
 						{pending ? (
 							<span className="text-xs text-muted-foreground/70">Beli kredit</span>
@@ -92,11 +83,6 @@ export function ProfilSection({ onCloseSettings }: { onCloseSettings?: () => voi
 						)}
 					</span>
 				</SettingsRow>
-				{balance?.zero && (
-					<p data-testid="profil-credit-zero" className="text-xs text-muted-foreground">
-						{CREDIT_ZERO_COPY}
-					</p>
-				)}
 				<SettingsRow label="Privasi & ketentuan" testid="profil-legal">
 					<span className="flex items-center gap-3 text-xs">
 						<Link href="/privasi" className="underline underline-offset-2 hover:text-foreground">Privasi</Link>
