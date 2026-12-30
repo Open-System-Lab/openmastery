@@ -228,7 +228,6 @@ export function DraftShell({
 										// started yet, so the composer must not read like one is in
 										// flight.
 										placeholder={mode === "practice" ? "Mau latihan apa?" : "Mau belajar apa?"}
-										attach={false}
 										/>
 								</div>
 								<StatsBar

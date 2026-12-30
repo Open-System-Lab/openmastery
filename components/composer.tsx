@@ -101,7 +101,6 @@ export function ChatSessionComposer({
 			placeholder={placeholder}
 			nextProblem={nextProblem}
 			onNext={onNext}
-			attach={false}
 		/>
 	);
 }
@@ -150,7 +149,7 @@ export function Composer({
 	/** Neutral plugin composers opt out without changing core defaults. */
 	defaultDropTarget?: boolean;
 	fileInsertion?: boolean;
-	/** Paperclip is off in the product composer (owner: disable file-upload). */
+	/** Paperclip; defaults to the build flag NEXT_PUBLIC_COMPOSER_ATTACH. */
 	attach?: boolean;
 }) {
 	const controller = useOptionalInteractionLayers();
