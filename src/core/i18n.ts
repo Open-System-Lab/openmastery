@@ -67,13 +67,13 @@ export const CHROME = {
 
 	// ── login ───────────────────────────────────────────────────────────────
 	"login.title": { id: "Masuk ke OpenMastery", en: "Sign in to OpenMastery" },
-	"login.subtitle": { id: "Masuk sebagai presenter. Peserta bergabung dengan kode ruang.", en: "Sign in as a presenter. Participants join with a room code." },
+	"login.subtitle": { id: "Masuk dengan Google — mulai belajar mandiri, atau buka kelas live.", en: "Sign in with Google — start a solo session, or open a live class." },
 	"login.googleLabel": { id: "Masuk dengan Google", en: "Sign in with Google" },
 	"login.googleMicro": { id: "Akun yang dibuat dengan Google masuk lewat tombol ini — tanpa kata sandi.", en: "Google accounts sign in with this button — no password." },
 	"login.errCancelled": { id: "Masuk dengan Google dibatalkan.", en: "Google sign-in was cancelled." },
 	"login.errFailed": { id: "Masuk dengan Google gagal. Coba lagi.", en: "Google sign-in failed. Try again." },
 	"login.pricing": { id: "Harga", en: "Pricing" },
-	"login.proofCaption": { id: "Dua klip live dari satu ruang — layar presenter, HP peserta.", en: "Two live clips from one room — presenter screen, participant phone." },
+	"login.proofCaption": { id: "Belajar mandiri di openmastery.app — pilih jawaban, geser seberapa yakin, tulis alasanmu.", en: "Studying on your own at openmastery.app — pick an answer, slide how sure you are, write your reason." },
 
 	// ── billing / Paket ─────────────────────────────────────────────────────
 	"billing.signIn": { id: "Masuk", en: "Sign in" },
